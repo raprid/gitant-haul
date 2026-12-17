@@ -1,0 +1,29 @@
+# Issues here are the owner's own notes. One opened by anyone who cannot write to
+# the repository is closed, with a word of explanation.
+name: Owner-only issues
+
+on:
+  issues:
+    types: [opened, reopened]
+
+permissions:
+  issues: write
+
+jobs:
+  close:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Close the issue unless its author can write to the repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          AUTHOR: ${{ github.event.issue.user.login }}
+        run: |
+          permission=$(gh api "repos/$REPO/collaborators/$AUTHOR/permission" --jq .permission 2>/dev/null || echo none)
+          case "$permission" in
+            admin|write) exit 0 ;;
+          esac
+          gh issue close "$NUMBER" --repo "$REPO" --reason "not planned" \
+            --comment "Thank you, but this project does not take issues or pull requests. You are welcome to fork it."
+          gh issue lock "$NUMBER" --repo "$REPO"

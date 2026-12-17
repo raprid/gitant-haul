@@ -591,8 +591,9 @@ appended as new files in `haul/migrations/` and to `MIGRATIONS` in
 
 ## Contributing
 
-This is a personal project. Issues and pull requests are not accepted here;
-you are welcome to fork it.
+This is a personal project. The issues here are the owner's own notes: issues
+and pull requests from others are not accepted, and an issue opened by someone
+else is closed automatically. You are welcome to fork it.
 
 ## License
 
