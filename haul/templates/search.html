@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}{% if searched %}{{ query }} · {% endif %}Search · gitant{% endblock %}
+
+{% block sidebar %}{% let nav = "search" %}{% include "_global_nav.html" %}{% endblock %}
+{% block crumbs %}<nav class="crumbs"><a href="/-/search">Search</a></nav>{% endblock %}
+
+{% block content %}
+<div class="heading">
+  <h1>Search</h1>
+</div>
+<form class="search-form" method="get" action="/-/search">
+  <input type="search" name="q" value="{{ query }}" placeholder="Groups, repositories, issues, reviews" aria-label="Search" autofocus>
+  <button class="button primary" type="submit">Search</button>
+</form>
+
+{% if !searched %}
+<div class="empty-state">
+  <svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#search"/></svg>
+  <h2>Search everything</h2>
+  <p>Finds groups and repositories by path or description, and issues and reviews by title, description or comments. Every word must match.</p>
+</div>
+{% else if nothing %}
+<div class="empty-state">
+  <svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#search"/></svg>
+  <h2>No results</h2>
+  <p>Nothing matches “{{ query }}”. Try fewer or different words.</p>
+</div>
+{% else %}
+<div class="tabs-row">
+  <nav class="tabs">
+    <a href="{{ kind_href }}groups"{% if kind == "groups" %} class="active"{% endif %}>Groups <span class="count">{{ groups.len() }}</span></a>
+    <a href="{{ kind_href }}repos"{% if kind == "repos" %} class="active"{% endif %}>Repositories <span class="count">{{ repos.len() }}</span></a>
+    <a href="{{ kind_href }}issues"{% if kind == "issues" %} class="active"{% endif %}>Issues <span class="count">{{ issues.len() }}</span></a>
+    <a href="{{ kind_href }}reviews"{% if kind == "reviews" %} class="active"{% endif %}>Reviews <span class="count">{{ pulls.len() }}</span></a>
+  </nav>
+</div>
+{% if truncated %}<p class="muted">Showing the first {{ limit }} results of each kind. Add a word to narrow the search.</p>{% endif %}
+
+{% if kind == "groups" %}
+{% if groups.is_empty() %}<p class="empty">No groups match.</p>{% else %}
+<ul class="list">
+  {% for hit in groups %}
+  <li class="row">
+    <svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#group"/></svg>
+    <div class="row-main">
+      <a class="subject" href="/{{ hit.path }}">{{ hit.path }}</a>
+      {% if !hit.description.is_empty() %}<p>{{ hit.description }}</p>{% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% else if kind == "repos" %}
+{% if repos.is_empty() %}<p class="empty">No repositories match.</p>{% else %}
+<ul class="list">
+  {% for hit in repos %}
+  <li class="row">
+    <svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#repo"/></svg>
+    <div class="row-main">
+      <a class="subject" href="/{{ hit.path }}">{{ hit.path }}</a>
+      {% if !hit.description.is_empty() %}<p>{{ hit.description }}</p>{% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% else if kind == "issues" %}
+{% if issues.is_empty() %}<p class="empty">No issues match.</p>{% else %}
+<ul class="list">
+  {% for hit in issues %}
+  <li class="row">
+    <div class="row-main">
+      <a class="subject" href="{{ hit.href }}">{{ hit.title }}</a>
+      <p>{{ hit.reference }} · opened {{ hit.opened }}</p>
+    </div>
+    <span class="state {{ hit.state }}">{{ hit.state }}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% else %}
+{% if pulls.is_empty() %}<p class="empty">No reviews match.</p>{% else %}
+<ul class="list">
+  {% for hit in pulls %}
+  <li class="row">
+    <div class="row-main">
+      <a class="subject" href="{{ hit.href }}">{{ hit.title }}</a>
+      <p>{{ hit.reference }} · opened {{ hit.opened }}</p>
+    </div>
+    <span class="state {{ hit.state }}">{{ hit.state }}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endif %}
+{% endif %}
+{% endblock %}

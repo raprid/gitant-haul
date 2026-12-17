@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Branches · {{ repo.full_path }} · gitant{% endblock %}
+
+{% block sidebar %}{% include "_repo_nav.html" %}{% endblock %}
+{% block crumbs %}{% include "_crumbs.html" %}{% endblock %}
+
+{% block content %}
+<h1>Branches</h1>
+{% include "_flash.html" %}
+{% if has_origin %}
+<div class="tabs-row">
+  <nav class="tabs">
+    <a href="/{{ repo.full_path }}/-/branches"{% if !showing_origin %} class="active"{% endif %}>local <span class="count">{{ local_count }}</span></a>
+    <a href="/{{ repo.full_path }}/-/branches?tab=origin"{% if showing_origin %} class="active"{% endif %}>origin <span class="count">{{ origin_count }}</span></a>
+  </nav>
+  {% if !repo.upstream_url.is_empty() %}
+  <form method="post" action="/{{ repo.full_path }}/-/sync">
+    <input type="hidden" name="from" value="branches">
+    <button class="button" type="submit" title="Fetch branches and tags from {{ repo.upstream_url }}">Fetch</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+{% if groups.is_empty() %}
+<div class="empty-state">
+  <svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#branch"/></svg>
+  {% if showing_origin %}
+  <h2>Nothing fetched yet</h2>
+  <p>Fetch to see the branches of {{ repo.upstream_url }}.</p>
+  {% else %}
+  <h2>No branches yet</h2>
+  <p>Push to this repository to create one.</p>
+  {% endif %}
+</div>
+{% else %}
+<div class="branch-groups">
+{% for group in groups %}
+{% if group.prefix.is_empty() %}
+<ul class="list">
+  {% for row in group.rows %}{% include "_branch_row.html" %}{% endfor %}
+</ul>
+{% else %}
+<details class="branch-group">
+  <summary><span class="mono">{{ group.prefix }}</span> <span class="count">{{ group.rows.len() }}</span></summary>
+  <ul class="list">
+    {% for row in group.rows %}{% include "_branch_row.html" %}{% endfor %}
+  </ul>
+</details>
+{% endif %}
+{% endfor %}
+</div>
+{% endif %}
+
+{% if !tags.is_empty() %}
+<h2>Tags</h2>
+<ul class="list">
+  {% for row in tags %}
+  <li>
+    <a class="mono" href="{{ row.href }}">{{ row.info.name }}</a>
+    <p>{{ row.info.subject }} · {{ row.info.when }}</p>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}{{ commit.subject }} · !{{ head.pull.number }} · {{ repo.full_path }} · gitant{% endblock %}
+
+{% block sidebar %}{% include "_repo_nav.html" %}{% endblock %}
+{% block crumbs %}{% include "_crumbs.html" %}{% endblock %}
+
+{% block main_class %}review{% endblock %}
+
+{% block content %}
+{% include "_pull_head.html" %}
+
+<div class="commit-bar">
+  <div class="commit-bar-top">
+    <p class="commit-bar-where muted"><a href="{{ all_href }}">Commits</a> · {{ position }} of {{ total }}</p>
+    <div class="actions">
+      {% if !browse_href.is_empty() %}<a class="button" href="{{ browse_href }}">Browse files</a>{% endif %}
+      {% if let Some(href) = previous %}<a class="button" href="{{ href }}" title="The one before this">‹ Prev</a>{% else %}<span class="button static muted" aria-disabled="true">‹ Prev</span>{% endif %}
+      {% if let Some(href) = next %}<a class="button" href="{{ href }}" title="The one after this">Next ›</a>{% else %}<span class="button static muted" aria-disabled="true">Next ›</span>{% endif %}
+    </div>
+  </div>
+  <div class="commit-bar-main">
+    <div class="commit-bar-heading">
+      <h2 class="commit-bar-title">{{ commit.subject }}</h2>
+      {% if state.action.is_empty() %}
+      <span class="review-state is-{{ state.state }}">{{ state.label }}</span>
+      {% else %}
+      <details class="menu review-state-menu">
+        <summary class="review-state is-{{ state.state }}" title="Change the review state of this commit">{{ state.label }}</summary>
+        <form method="post" action="{{ state.action }}" class="menu-body review-state-options">
+          <button type="submit" name="state" value="none"{% if state.state == "none" %} class="is-on" aria-current="true"{% endif %}><span class="review-mark is-none" aria-hidden="true"></span>Not reviewed</button>
+          <button type="submit" name="state" value="reviewing"{% if state.state == "reviewing" %} class="is-on" aria-current="true"{% endif %}><span class="review-mark is-reviewing" aria-hidden="true"></span>Reviewing</button>
+          <button type="submit" name="state" value="reviewed"{% if state.state == "reviewed" %} class="is-on" aria-current="true"{% endif %}><span class="review-mark is-reviewed" aria-hidden="true"></span>Reviewed</button>
+        </form>
+      </details>
+      {% endif %}
+    </div>
+    <p class="muted">{{ commit.author }} · {{ commit.date }} · <span class="mono">{{ commit.sha }}</span></p>
+  </div>
+</div>
+{% if body_lines > 0 %}
+<details class="commit-message">
+  <summary>Message <span class="muted">· {{ body_lines }} line{% if body_lines != 1 %}s{% endif %}</span></summary>
+  <pre class="message">{{ commit.body }}</pre>
+</details>
+{% endif %}
+
+{% include "_changes.html" %}
+
+{% if let Some(thread) = commit_thread %}
+<section class="commit-thread-section">
+  <h2>Thread of this commit</h2>
+  {% include "_thread.html" %}
+</section>
+{% else if let Some(form) = thread_form %}
+<section class="commit-thread-section">
+  <h2>Thread of this commit</h2>
+  <form method="post" action="{{ form.action }}" class="form new-thread">
+    <input type="hidden" name="commit_sha" value="{{ form.sha }}">
+    <input type="hidden" name="return_to" value="{{ form.return_to }}">
+    <label>Questions about this commit, or notes on it
+      <textarea name="body" rows="4" required placeholder="Markdown is supported. ⌘/Ctrl + Enter to send." data-markdown></textarea>
+    </label>
+    <div class="actions">
+      <button class="button primary" type="submit">Start thread</button>
+    </div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

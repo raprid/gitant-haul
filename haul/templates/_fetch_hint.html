@@ -1,0 +1,7 @@
+{% if !repo.upstream_url.is_empty() %}
+{% if has_origin %}
+<small class="fetch-hint">Don't see a branch? Fetch the upstream from the <a href="/{{ repo.full_path }}">Code tab</a>.</small>
+{% else %}
+<small class="fetch-hint attention">The upstream has not been fetched yet, so its branches are not listed. Fetch it from the <a href="/{{ repo.full_path }}">Code tab</a>.</small>
+{% endif %}
+{% endif %}

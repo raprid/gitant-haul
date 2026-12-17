@@ -1,0 +1,10 @@
+<a class="place" href="/{{ group.full_path }}">
+  <span class="avatar hue{{ group.hue() }}" aria-hidden="true">{{ group.initial() }}</span>
+  <span class="place-name">{{ group.name }}</span>
+</a>
+<nav class="sidenav" aria-label="Group">
+  <a href="/{{ group.full_path }}"{% if nav == "overview" %} class="active"{% endif %}><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#group"/></svg>Overview</a>
+  <a href="/{{ group.full_path }}/-/issues"{% if nav == "issues" %} class="active"{% endif %}><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#issue"/></svg>Issues<span class="count">{{ group.open_issues }}</span></a>
+  <hr>
+  <a href="/{{ group.full_path }}/-/edit"{% if nav == "settings" %} class="active"{% endif %}><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#settings"/></svg>Settings</a>
+</nav>

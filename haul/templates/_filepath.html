@@ -1,0 +1,3 @@
+<nav class="filepath mono">
+  {% for crumb in path_crumbs %}{% if !loop.first %}<span class="sep">/</span>{% endif %}<a href="{{ crumb.href }}">{{ crumb.label }}</a>{% endfor %}
+</nav>

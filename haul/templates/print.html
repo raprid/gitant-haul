@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+{# コメントを1つだけ載せた、印刷用のページ。いつも明るい配色で出す。 #}
+<html lang="en" class="print-doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="stylesheet" href="/-/assets/style.css">
+<script src="/-/assets/app.js" defer></script>
+</head>
+<body>
+<div class="print-bar">
+  <span>Choose <strong>Save as PDF</strong> as the destination in the print dialog.</span>
+  <span class="print-bar-actions">
+    <a class="button" href="{{ back_href }}">Back</a>
+    <button class="button primary" type="button" data-print>Print / Save as PDF</button>
+  </span>
+</div>
+<main class="print-sheet" data-print-auto>
+  <header class="print-head">
+    <p class="print-place">{{ place }}</p>
+    <p class="print-credit">{{ credit }}</p>
+  </header>
+  <div class="markdown">{{ html|safe }}</div>
+</main>
+</body>
+</html>

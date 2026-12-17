@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Settings · {{ group.full_path }} · gitant{% endblock %}
+
+{% block sidebar %}{% let nav = "settings" %}{% include "_group_nav.html" %}{% endblock %}
+{% block crumbs %}{% include "_crumbs.html" %}{% endblock %}
+
+{% block content %}
+<h1>Settings</h1>
+{% if let Some(error) = error %}<p class="error">{{ error }}</p>{% endif %}
+<section class="panel pad settings">
+<h2 class="first">General</h2>
+<form method="post" action="/{{ group.full_path }}/-/edit" class="form">
+  <label>Name
+    <input name="name" value="{{ group.name }}" required autocomplete="off">
+  </label>
+  <label>Description
+    <textarea name="description" rows="3">{{ group.description }}</textarea>
+  </label>
+  <div class="actions">
+    <button class="button primary" type="submit">Save</button>
+    <a class="button" href="/{{ group.full_path }}">Cancel</a>
+  </div>
+</form>
+</section>
+
+<section class="panel pad settings">
+<h2 class="first">Worker</h2>
+<p class="muted small">The worker that runs the agents for the issues of this group, and for the repositories under it that do not choose another. Exactly one worker handles it; if that worker is not connected, the requests wait.</p>
+{% if worker.workers.is_empty() %}
+<p class="muted">No worker is registered yet. <a href="/-/settings/workers">Add one in Settings → Workers</a>.</p>
+{% else %}
+<form method="post" action="/{{ group.full_path }}/-/worker" class="form">
+  <label>Worker
+    <select name="worker">
+      <option value=""{% if worker.own.is_none() %} selected{% endif %}>{% if let Some((name, source)) = worker.inherited %}{{ name }} ({{ source }}){% else %}Not chosen here{% endif %}</option>
+      {% for candidate in worker.workers %}<option value="{{ candidate.id }}"{% if worker.is_chosen(candidate.id) %} selected{% endif %}>{{ candidate.name }}</option>{% endfor %}
+    </select>
+    <small>The first choice follows the nearest group above that chooses a worker, or the default worker.</small>
+  </label>
+  <div class="actions">
+    <button class="button primary" type="submit">Save</button>
+  </div>
+</form>
+{% endif %}
+</section>
+
+<section class="panel pad settings danger">
+  <h2 class="first">Danger zone</h2>
+  <p><strong>Delete this group.</strong> Only an empty group can be deleted: remove its subgroups and repositories first.</p>
+  <form method="post" action="/{{ group.full_path }}/-/delete">
+    <button class="button destructive" type="submit">Delete group</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Commits · !{{ head.pull.number }} · {{ repo.full_path }} · gitant{% endblock %}
+
+{% block sidebar %}{% include "_repo_nav.html" %}{% endblock %}
+{% block crumbs %}{% include "_crumbs.html" %}{% endblock %}
+
+{% block main_class %}review{% endblock %}
+
+{% block content %}
+{% include "_pull_head.html" %}
+<div class="review-body">
+
+{% if missing %}
+<p class="empty">The source or target branch no longer exists, so the commits cannot be shown.</p>
+{% else if commits.is_empty() %}
+<p class="empty">No commits.</p>
+{% else %}
+{% if truncated %}<p class="error">Only the most recent {{ commits.len() }} commits are shown.</p>{% endif %}
+<div class="review-progress" title="{{ reviewed }} reviewed, {{ reviewing }} reviewing, {{ not_reviewed }} not reviewed">
+  <div class="review-progress-bar"><span class="is-reviewed" style="width: {{ reviewed_percent }}%"></span><span class="is-reviewing" style="width: {{ reviewing_percent }}%"></span></div>
+  <p class="muted small"><strong>{{ reviewed }}</strong> reviewed · <strong>{{ reviewing }}</strong> reviewing · <strong>{{ not_reviewed }}</strong> not reviewed</p>
+</div>
+<ul class="list">
+  {% for row in commits %}
+  <li class="commit-row row-link">
+    <div class="review-row">
+      <span class="review-mark is-{{ row.state }}" title="{{ row.state_label }}{% if !row.state_when.is_empty() %}, set {{ row.state_when }}{% endif %}" aria-label="{{ row.state_label }}"></span>
+      <div>
+        <a class="subject" href="{{ row.href }}">{{ row.commit.subject }}</a>
+        <p>{{ row.commit.author }} · {{ row.commit.when }}</p>
+      </div>
+      {% if row.state != "none" %}<span class="review-state is-{{ row.state }}">{{ row.state_label }}</span>{% endif %}
+    </div>
+    <div class="actions">
+      {% if row.comments > 0 %}<span class="muted" title="Comments in the thread of this commit"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#comment"/></svg> {{ row.comments }}</span>{% if row.resolved %}<span class="tag">resolved</span>{% endif %}{% endif %}
+      <a class="mono" href="{{ row.href }}">{{ row.commit.short() }}</a>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+</div>
+{% endblock %}

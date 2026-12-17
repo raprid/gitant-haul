@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}{{ repo.full_path }} · gitant{% endblock %}
+
+{% block sidebar %}{% include "_repo_nav.html" %}{% endblock %}
+{% block crumbs %}{% include "_crumbs.html" %}{% endblock %}
+
+{% block content %}
+<div class="heading repo-head">
+  <div class="place-title">
+    <span class="avatar large hue{{ repo.hue() }}" aria-hidden="true">{{ repo.initial() }}</span>
+    <div>
+      <h1>{{ repo.slug }}</h1>
+      {% if !repo.description.is_empty() %}<p class="muted">{{ repo.description }}</p>{% endif %}
+    </div>
+  </div>
+  <div class="actions">
+    {% if !repo.upstream_url.is_empty() %}
+    <form method="post" action="/{{ repo.full_path }}/-/sync">
+      <button class="button" type="submit" title="Fetch branches and tags from {{ repo.upstream_url }}">Fetch</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+{% include "_flash.html" %}
+<div class="panel pad">
+  <h2 class="first">This repository is empty</h2>
+  <p class="muted">Push something to get started.</p>
+  <h3>Push an existing repository</h3>
+  <pre class="code">git remote add origin {{ clone_url }}
+git push -u origin {{ repo.default_branch }}</pre>
+  <h3>Or clone it and start from scratch</h3>
+  <pre class="code">git clone {{ clone_url }}</pre>
+</div>
+{% endblock %}

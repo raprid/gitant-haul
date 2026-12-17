@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-48 -24 1376 1376" width="1280" height="1280" role="img" aria-labelledby="title">
+  <title id="title">Gitant ant with commit-node antennae</title>
+  <defs>
+    <path id="head" d="M640 321C797 321 981 466 995 605C1008 744 908 870 801 983C811 1056 772 1116 701 1158C710 1124 711 1082 696 1065Q728 1044 740 1015Q640 1078 540 1015Q552 1044 584 1065C569 1082 570 1124 579 1158C508 1116 469 1056 479 983C372 870 272 744 285 605C299 466 483 321 640 321Z"/>
+    <path id="stems" d="M67 521Q73 375 254 227Q397 326 436 403M1213 521Q1207 375 1026 227Q883 326 844 403"/>
+    <g id="nodes">
+      <circle cx="67" cy="521" r="42"/><circle cx="254" cy="227" r="48"/><circle cx="436" cy="403" r="42"/>
+      <circle cx="1213" cy="521" r="42"/><circle cx="1026" cy="227" r="48"/><circle cx="844" cy="403" r="42"/>
+    </g>
+    <g id="shape" stroke-linecap="round" stroke-linejoin="round">
+      <use xlink:href="#head"/>
+      <use xlink:href="#stems" fill="none" stroke-width="74"/>
+      <use xlink:href="#nodes"/>
+    </g>
+  </defs>
+  <use xlink:href="#shape" fill="#89919b" stroke="#89919b" stroke-width="26"/>
+  <use xlink:href="#shape" fill="#fff" stroke="#fff" stroke-width="17"/>
+  <use xlink:href="#head" fill="#0c0c10"/>
+  <g fill="#fff"><circle cx="436" cy="403" r="50"/><circle cx="844" cy="403" r="50"/></g>
+  <use xlink:href="#stems" fill="none" stroke="#0c0c10" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>
+  <use xlink:href="#nodes" fill="#0c0c10"/>
+  <g fill="#fff">
+    <ellipse cx="442" cy="756" rx="69" ry="128" transform="rotate(-34 442 756)"/>
+    <ellipse cx="838" cy="756" rx="69" ry="128" transform="rotate(34 838 756)"/>
+  </g>
+</svg>

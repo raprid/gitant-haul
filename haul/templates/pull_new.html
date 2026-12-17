@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}New review · {{ repo.full_path }} · gitant{% endblock %}
+
+{% block sidebar %}{% include "_repo_nav.html" %}{% endblock %}
+{% block crumbs %}{% include "_crumbs.html" %}{% endblock %}
+
+{% block content %}
+<h1>New review</h1>
+{% if let Some(error) = error %}<p class="error">{{ error }}</p>{% endif %}
+{% if !repo.upstream_url.is_empty() %}
+<form method="post" action="{{ base }}/import" class="form wide import-box">
+  <label>From a GitHub pull request
+    <span class="copy-row">
+      <input name="pull_request" required autocomplete="off" placeholder="https://github.com/owner/name/pull/123, or just 123">
+      <button class="button" type="submit">Create from pull request</button>
+    </span>
+    <small>Copies its title, description and branches. The branches are fetched from the upstream first; nothing is written to GitHub.</small>
+  </label>
+</form>
+<p class="or-divider muted">or choose the branches yourself</p>
+{% endif %}
+{% if branches.len() < 2 %}
+<p class="empty">A review needs two branches. Push another branch first.</p>
+<p>{% include "_fetch_hint.html" %}</p>
+{% else %}
+<form method="post" action="{{ base }}/new" class="form wide">
+  <div class="branch-pick">
+    <label>Source branch
+      <select name="source" required>
+        <option value="">Choose…</option>
+        {% for branch in branches %}<option{% if branch.as_str() == source %} selected{% endif %}>{{ branch }}</option>{% endfor %}
+      </select>
+    </label>
+    <span class="arrow">→</span>
+    <label>Target branch
+      <select name="target" required>
+        {% for branch in branches %}<option{% if branch.as_str() == target %} selected{% endif %}>{{ branch }}</option>{% endfor %}
+      </select>
+    </label>
+  </div>
+  {% include "_fetch_hint.html" %}
+  <label>Title
+    <input name="title" value="{{ title }}" required maxlength="255" autocomplete="off">
+  </label>
+  <label>Description
+    <textarea name="body" rows="10" placeholder="Markdown is supported." data-markdown>{{ body }}</textarea>
+  </label>
+  <div class="actions">
+    <button class="button primary" type="submit">Create review</button>
+    <a class="button" href="{{ base }}">Cancel</a>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

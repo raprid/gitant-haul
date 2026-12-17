@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Issues · {{ place_path }} · gitant{% endblock %}
+
+{% block sidebar %}{% include "_place_nav.html" %}{% endblock %}
+{% block crumbs %}{% include "_crumbs.html" %}{% endblock %}
+
+{% block content %}
+<div class="tabs-row">
+  <nav class="tabs">
+    <a href="{{ base }}"{% if show_open %} class="active"{% endif %}>Open <span class="count">{{ open_count }}</span></a>
+    <a href="{{ base }}?state=closed"{% if !show_open %} class="active"{% endif %}>Closed <span class="count">{{ closed_count }}</span></a>
+  </nav>
+  <a class="button primary" href="{{ base }}/new">New issue</a>
+</div>
+
+<nav class="filters" aria-label="Purpose">
+  <span class="muted">Purpose</span>
+  {% for purpose in purposes %}<a href="{{ purpose.href }}"{% if purpose.active %} class="active" aria-current="true"{% endif %}>{{ purpose.label }}</a>{% endfor %}
+</nav>
+
+{% if rows.is_empty() %}
+{% if filtered %}
+<div class="empty-state">
+  <svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#issue"/></svg>
+  <h2>No {% if show_open %}open{% else %}closed{% endif %} issues with this purpose</h2>
+  <p>Choose All to see the issues of every purpose.</p>
+</div>
+{% else if show_open %}
+<div class="empty-state">
+  <svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#issue"/></svg>
+  <h2>No open issues</h2>
+  {% if group.is_some() %}
+  <p>An issue of a group is about several of its repositories at once: for each, you choose the branch it concerns, or leave the repository out.</p>
+  {% else %}
+  <p>Use issues to keep track of ideas, tasks and bugs.</p>
+  {% endif %}
+  <a class="button primary" href="{{ base }}/new">New issue</a>
+</div>
+{% else %}
+<div class="empty-state">
+  <svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#issue"/></svg>
+  <h2>No closed issues</h2>
+  <p>Issues you close are listed here.</p>
+</div>
+{% endif %}
+{% else %}
+<ul class="list">
+  {% for row in rows %}
+  <li class="row">
+    <div class="row-main">
+      <a class="subject" href="{{ row.href }}">{{ row.title }}</a>
+      <p>{% if let Some(name) = row.purpose %}<span class="tag purpose">{{ name }}</span> · {% endif %}{{ row.reference }} · opened {{ row.opened }} by {{ row.author }}{% if let Some(group) = row.group %} · <span class="tag" title="An issue of the group {{ group }} that includes this repository.">group issue</span>{% endif %}</p>
+    </div>
+    <div class="row-stats">
+      {% if row.comments > 0 %}<span title="Comments"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#comment"/></svg>{{ row.comments }}</span>{% endif %}
+      <span class="when">Updated {{ row.updated }}</span>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

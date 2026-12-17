@@ -1,0 +1,1 @@
+{% if let Some(flash) = flash %}<p class="notice flash{% if !flash.ok %} is-error{% endif %}" role="status">{{ flash.message }}</p>{% endif %}

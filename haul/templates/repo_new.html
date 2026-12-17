@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}New repository · gitant{% endblock %}
+
+{% block crumbs %}{% if crumbs.is_empty() %}<nav class="crumbs"><a href="/">Groups</a></nav>{% else %}{% include "_crumbs.html" %}{% endif %}{% endblock %}
+
+{% block content %}
+<h1>New repository</h1>
+<p class="lead">In <span class="mono">{{ group }}</span>. It starts empty; push to it once it is created.</p>
+{% if let Some(error) = error %}<p class="error">{{ error }}</p>{% endif %}
+<form method="post" action="/-/repos/new" class="form wide">
+  <input type="hidden" name="group" value="{{ group }}">
+  <label><span>Path</span>
+    <span class="input-group">
+      <span class="prefix mono">{{ url_base }}</span>
+      <input name="slug" value="{{ slug }}" required autofocus maxlength="64" pattern="[a-z0-9][a-z0-9_.\-]*" autocomplete="off">
+    </span>
+    <small>Lowercase letters, digits, '_', '-' and '.'. It is part of the URL and cannot be changed later.</small>
+  </label>
+  <label>Description
+    <textarea name="description" rows="3">{{ description }}</textarea>
+  </label>
+  <label>Default branch
+    <input name="default_branch" value="{{ default_branch }}" required autocomplete="off">
+    <small>The branch shown first and the default target of reviews.</small>
+  </label>
+  <label>Import from <span class="muted">(optional)</span>
+    <input name="import_url" class="mono" value="{{ import_url }}" autocomplete="off" placeholder="git@github.com:owner/name.git">
+    <small>An ssh or https URL. Its branches and tags are copied in, its default branch is used, and it stays the upstream to fetch from later.</small>
+  </label>
+  <div class="actions">
+    <button class="button primary" type="submit">Create repository</button>
+    <a class="button" href="/{{ group }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

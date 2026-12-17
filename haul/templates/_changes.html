@@ -1,0 +1,90 @@
+<p class="muted">
+  {{ changes.files.len() }} changed file{% if changes.files.len() != 1 %}s{% endif %}
+  <span class="mono"><span class="plus">+{{ changes.additions }}</span> <span class="minus">−{{ changes.deletions }}</span></span>
+  {% if !changes.note.is_empty() %}· {{ changes.note }}{% endif %}
+  {% if changes.commentable %}· Point at a line and click the comment icon to start a thread on it.{% endif %}
+</p>
+{% if changes.truncated %}<p class="error">Some files are too large to display. Their changes are not shown, but everything else is.</p>{% endif %}
+
+<div class="changes">
+<nav class="file-tree" aria-label="Changed files">
+  <input class="tree-filter" type="search" placeholder="Filter changed files" aria-label="Filter changed files" data-tree-filter hidden>
+  <div class="tree-body">
+  {% for item in changes.tree %}
+  {% match item %}
+  {% when TreeView::Open with { name } %}
+  <details class="tree-dir" open>
+    <summary><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#group"/></svg><span class="tree-name">{{ name }}</span></summary>
+    <div class="tree-children">
+  {% when TreeView::Close %}
+    </div>
+  </details>
+  {% when TreeView::File with { name, path, href, mark, meaning, additions, deletions } %}
+  <a class="tree-file" href="{{ href }}" data-path="{{ path }}" title="{{ path }} ({{ meaning }}, +{{ additions }} −{{ deletions }})"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#file"/></svg><span class="tree-name">{{ name }}</span><span class="tree-mark is-{{ meaning }}" aria-label="{{ meaning }}">{{ mark }}</span></a>
+  {% endmatch %}
+  {% endfor %}
+  </div>
+  <p class="tree-empty muted" hidden>No files match.</p>
+</nav>
+<button class="tree-handle" type="button" data-tree-toggle aria-expanded="true" title="Hide the file tree" aria-label="Hide the file tree" hidden><span aria-hidden="true">‹</span></button>
+<div class="changes-main">
+{% for file in changes.files %}
+<details class="panel diff-file" id="file-{{ loop.index }}" open>
+  <summary class="panel-head">
+    <strong class="mono">{{ file.title }}</strong>
+    <button class="copy-path" type="button" data-copy-text="{{ file.path }}" title="Copy path" aria-label="Copy path" hidden><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#copy"/></svg></button>
+    {% if !file.status_label.is_empty() %}<span class="tag">{{ file.status_label }}</span>{% endif %}
+    <span class="right mono"><span class="plus">+{{ file.additions }}</span> <span class="minus">−{{ file.deletions }}</span></span>
+  </summary>
+  {% if file.too_large %}
+  <p class="empty pad">This file's changes are too large to display.</p>
+  {% else if file.binary %}
+  <p class="empty pad">Binary file.</p>
+  {% else if file.hunks.is_empty() %}
+  <p class="empty pad">No content changes.</p>
+  {% else %}
+  <div class="scroll">
+  <table class="diff{% if changes.commentable %} commentable{% endif %}">
+    {% for hunk in file.hunks %}
+    <tr class="hunk"><td colspan="{% if changes.commentable %}4{% else %}3{% endif %}">{{ hunk.header }}</td></tr>
+    {% for line in hunk.lines %}
+    <tr class="{{ line.class }}{% if line.selected %} selected{% endif %}">
+      {% if changes.commentable %}<td class="act">{% if let Some(href) = line.comment_href %}<a href="{{ href }}" title="Comment on this line" aria-label="Comment on this line"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#comment"/></svg></a>{% endif %}</td>{% endif %}
+      <td class="ln">{{ line.old }}</td><td class="ln">{{ line.new }}</td><td class="src">{{ line.text }}</td>
+    </tr>
+    {% if !line.threads.is_empty() || line.form.is_some() %}
+    <tr class="inline">
+      <td colspan="{% if changes.commentable %}4{% else %}3{% endif %}">
+        {% for thread in line.threads %}
+        {% include "_thread.html" %}
+        {% endfor %}
+        {% if let Some(form) = line.form %}
+        <form method="post" action="{{ changes.line_action }}" class="form line-form" id="new-comment">
+          <input type="hidden" name="path" value="{{ form.path }}">
+          <input type="hidden" name="side" value="{{ form.side }}">
+          <input type="hidden" name="line" value="{{ form.line }}">
+          {% if !form.start_side.is_empty() %}
+          <input type="hidden" name="start_side" value="{{ form.start_side }}">
+          <input type="hidden" name="start_line" value="{{ form.start_line }}">
+          {% endif %}
+          <label>Comment on {{ form.label }}
+            <textarea name="body" rows="3" required autofocus placeholder="Markdown is supported. ⌘/Ctrl + Enter to send." data-markdown></textarea>
+          </label>
+          <div class="actions">
+            <button class="button primary" type="submit">Start thread</button>
+            <a class="button" href="{{ changes.cancel_href }}">Cancel</a>
+          </div>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endif %}
+    {% endfor %}
+    {% endfor %}
+  </table>
+  </div>
+  {% endif %}
+</details>
+{% endfor %}
+</div>
+</div>

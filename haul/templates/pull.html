@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}{{ head.pull.title }} (!{{ head.pull.number }}) · {{ repo.full_path }} · gitant{% endblock %}
+
+{% block sidebar %}{% include "_repo_nav.html" %}{% endblock %}
+{% block crumbs %}{% include "_crumbs.html" %}{% endblock %}
+
+{% block main_class %}review{% endblock %}
+
+{% block content %}
+{% include "_pull_head.html" %}
+<div class="review-body">
+{% if let Some(error) = error %}<p class="error">{{ error }}</p>{% endif %}
+
+<div class="panel description">
+  {% if head.pull.body.is_empty() %}
+  <p class="empty pad">No description.</p>
+  {% else %}
+  <div class="markdown pad" data-tasks="{{ head.base }}/tasks">{{ body_html|safe }}</div>
+  {% endif %}
+</div>
+
+{% if commits_left > 0 %}
+<p class="notice">{{ commits_left }} commit{% if commits_left != 1 %}s{% endif %} of this review {% if commits_left != 1 %}are{% else %}is{% endif %} not marked as reviewed yet. See <a href="{{ head.base }}/commits">Commits</a>.</p>
+{% endif %}
+<section class="panel merge-box {{ merge.kind }}">
+  <span class="bubble {{ merge.kind }}">
+    {% if merge.kind == "merged" %}<svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#merged"/></svg>
+    {% else if merge.kind == "closed" %}<svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#closed"/></svg>
+    {% else if merge.kind == "ready" %}<svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#check"/></svg>
+    {% else if merge.kind == "review_only" %}<svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#other"/></svg>
+    {% else if merge.kind == "nothing" %}<svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#other"/></svg>
+    {% else %}<svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#alert"/></svg>{% endif %}
+  </span>
+  <div class="merge-body">
+  {% if merge.kind == "merged" %}
+    <p class="merge-title">Merged</p>
+    <p class="muted">{% if !merge.merge_short.is_empty() %}As <a class="mono" href="{{ merge.merge_href }}">{{ merge.merge_short }}</a> into{% else %}Into{% endif %} <span class="mono branch">{{ head.pull.target }}</span>.</p>
+  {% else if merge.kind == "closed" %}
+    <p class="merge-title">Closed</p>
+    <p class="muted">This review was closed without merging.</p>
+  {% else if merge.kind == "review_only" %}
+    <p class="merge-title">Review only</p>
+    <p class="muted">This review involves a branch on the upstream, so it is merged there, not here. After it is merged, <strong>Fetch</strong> marks this review as merged.</p>
+  {% else if merge.kind == "missing" %}
+    <p class="merge-title">Cannot be merged</p>
+    <p class="muted">The source or target branch no longer exists.</p>
+  {% else if merge.kind == "nothing" %}
+    <p class="merge-title">Nothing to merge</p>
+    <p class="muted"><span class="mono branch">{{ head.pull.source }}</span> has no commits that are not already in <span class="mono branch">{{ head.pull.target }}</span>.</p>
+  {% else if merge.kind == "conflict" %}
+    <p class="merge-title">Merge conflicts</p>
+    <p class="muted">Resolve them on <span class="mono branch">{{ head.pull.source }}</span> (merge or rebase onto <span class="mono branch">{{ head.pull.target }}</span>) and push.</p>
+    <ul class="mono conflicts">{% for file in merge.conflicts %}<li>{{ file }}</li>{% endfor %}</ul>
+  {% else if merge.kind == "ready" %}<svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#check"/></svg>
+    {% else if merge.kind == "review_only" %}<svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#other"/></svg>
+    {% else if merge.kind == "nothing" %}<svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#other"/></svg>
+    {% else %}<svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#alert"/></svg>{% endif %}
+  </span>
+  <div class="merge-body">
+  {% if merge.kind == "merged" %}
+    <p class="merge-title">Merged</p>
+    <p class="muted">{% if !merge.merge_short.is_empty() %}As <a class="mono" href="{{ merge.merge_href }}">{{ merge.merge_short }}</a> into{% else %}Into{% endif %} <span class="mono branch">{{ head.pull.target }}</span>.</p>
+  {% else if merge.kind == "closed" %}
+    <p class="merge-title">Closed</p>
+    <p class="muted">This review was closed without merging.</p>
+  {% else if merge.kind == "review_only" %}
+    <p class="merge-title">Review only</p>
+    <p class="muted">This review involves a branch on the upstream, so it is merged there, not here. After it is merged, <strong>Fetch</strong> marks this review as merged.</p>
+  {% else if merge.kind == "missing" %}
+    <p class="merge-title">Cannot be merged</p>
+    <p class="muted">The source or target branch no longer exists.</p>
+  {% else if merge.kind == "nothing" %}
+    <p class="merge-title">Nothing to merge</p>
+    <p class="muted"><span class="mono branch">{{ head.pull.source }}</span> has no commits that are not already in <span class="mono branch">{{ head.pull.target }}</span>.</p>
+  {% else if merge.kind == "conflict" %}
+    <p class="merge-title">Merge conflicts</p>
+    <p class="muted">Resolve them on <span class="mono branch">{{ head.pull.source }}</span> (merge or rebase onto <span class="mono branch">{{ head.pull.target }}</span>) and push.</p>
+    <ul class="mono conflicts">{% for file in merge.conflicts %}<li>{{ file }}</li>{% endfor %}</ul>
+  {% else if merge.kind == "ready" %}
+    <p class="merge-title">Ready to merge</p>
+    <p class="muted">Into <span class="mono branch">{{ head.pull.target }}</span>.{% if head.unresolved > 0 %} {{ head.unresolved }} thread{% if head.unresolved != 1 %}s are{% else %} is{% endif %} still unresolved.{% endif %}</p>
+    <form method="post" action="{{ head.base }}/merge" class="merge-form">
+      <label><input type="radio" name="method" value="merge" checked> Merge commit <span class="muted">— keep all commits and add a merge commit</span></label>
+      <label><input type="radio" name="method" value="squash"> Squash <span class="muted">— combine all changes into one commit</span></label>
+      <label{% if !merge.can_fast_forward %} class="disabled"{% endif %}><input type="radio" name="method" value="ff"{% if !merge.can_fast_forward %} disabled{% endif %}> Fast-forward <span class="muted">— move the branch without a merge commit{% if !merge.can_fast_forward %} (not possible: target has moved on){% endif %}</span></label>
+      <div class="actions">
+        <button class="button primary" type="submit">Merge</button>
+        {% if merge.can_delete_branch %}
+        <label><input type="checkbox" name="delete_branch" value="1"> Delete <span class="mono branch">{{ head.pull.source }}</span> after merging</label>
+        {% endif %}
+      </div>
+    </form>
+  {% endif %}
+  </div>
+</section>
+
+{% include "_timeline.html" %}
+</div>
+{% endblock %}

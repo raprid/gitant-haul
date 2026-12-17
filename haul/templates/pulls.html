@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Reviews · {{ repo.full_path }} · gitant{% endblock %}
+
+{% block sidebar %}{% include "_repo_nav.html" %}{% endblock %}
+{% block crumbs %}{% include "_crumbs.html" %}{% endblock %}
+
+{% block content %}
+<div class="tabs-row">
+  <nav class="tabs">
+    <a href="{{ base }}"{% if showing == "open" %} class="active"{% endif %}>Open <span class="count">{{ counts.open }}</span></a>
+    <a href="{{ base }}?state=merged"{% if showing == "merged" %} class="active"{% endif %}>Merged <span class="count">{{ counts.merged }}</span></a>
+    <a href="{{ base }}?state=closed"{% if showing == "closed" %} class="active"{% endif %}>Closed <span class="count">{{ counts.closed }}</span></a>
+  </nav>
+  <a class="button primary" href="{{ base }}/new">New review</a>
+</div>
+
+{% if rows.is_empty() %}
+{% if showing == "open" %}
+<div class="empty-state">
+  <svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#pull"/></svg>
+  <h2>No open reviews</h2>
+  <p>Push a branch, then open a review to discuss and merge it.</p>
+  <a class="button primary" href="{{ base }}/new">New review</a>
+</div>
+{% else %}
+<div class="empty-state">
+  <svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#pull"/></svg>
+  <h2>No {{ showing }} reviews</h2>
+  <p>Nothing to show here yet.</p>
+</div>
+{% endif %}
+{% else %}
+<ul class="list">
+  {% for row in rows %}
+  <li class="row">
+    <div class="row-main">
+      <a class="subject" href="{{ row.href }}">{{ row.title }}</a>
+      <p>!{{ row.number }} · opened {{ row.opened }} by {{ row.author }} · <span class="mono branch">{{ row.source }}</span> → <span class="mono branch">{{ row.target }}</span></p>
+    </div>
+    <div class="row-stats">
+      {% if !row.blocker.is_empty() %}<span class="tag warn">{{ row.blocker }}</span>{% endif %}
+      {% if row.comments > 0 %}<span title="Comments"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#comment"/></svg>{{ row.comments }}</span>{% endif %}
+      <span class="when">Updated {{ row.updated }}</span>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

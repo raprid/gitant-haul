@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} · gitant{% endblock %}
+
+{% block content %}
+<div class="empty-state">
+  {% if code >= 400 %}<p class="error-code">{{ code }}</p>{% endif %}
+  <h2>{{ title }}</h2>
+  <p>{{ message }}</p>
+  <a class="button primary" href="{{ link_href }}">{{ link_label }}</a>
+</div>
+{% endblock %}

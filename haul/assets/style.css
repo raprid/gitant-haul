@@ -1,0 +1,1475 @@
+:root {
+  color-scheme: light dark;
+  /* 面: ページ、カード、見出し帯や入力の下地 */
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --subtle: #f4f5f7;
+  --line: #dcdfe4;
+  --line-strong: #b4bac3;
+  /* 文字 */
+  --fg: #1f2329;
+  --muted: #5f6772;
+  /* ロゴのひし形の紺。リンクと主操作に使う。 */
+  --accent: #244b80;
+  --accent-hover: #1a3961;
+  --on-accent: #ffffff;
+  /* 差分で、コメントを書こうとしている行。 */
+  --select-bg: rgba(255, 205, 40, 0.3);
+  --select-edge: #c99a1a;
+  --focus: #5b8fd6;
+  --danger: #c2281d;
+  --danger-hover: #9f1f16;
+  /* 差分 */
+  --plus: #1a7f37;
+  --minus: #c2281d;
+  --plus-bg: #e8f5eb;
+  --minus-bg: #fcebe9;
+  --plus-ln: #d3ecd9;
+  --minus-ln: #f8d8d4;
+  --mark: #fff4c2;
+  /* 状態バッジ: open 緑、merged 青、closed 赤 */
+  --open-bg: #dcf2e1;
+  --open-fg: #17602f;
+  --merged-bg: #dbe7f8;
+  --merged-fg: #1d4a8c;
+  --closed-bg: #fbe0dd;
+  --closed-fg: #a1221a;
+  /* アバター: グループやリポジトリごとに決まる8色 */
+  --hue0-bg: #dbe7f8; --hue0-fg: #1d4a8c;
+  --hue1-bg: #dcf2e1; --hue1-fg: #17602f;
+  --hue2-bg: #fbe0dd; --hue2-fg: #a1221a;
+  --hue3-bg: #fdecc8; --hue3-fg: #7a4a00;
+  --hue4-bg: #e8defa; --hue4-fg: #5632a3;
+  --hue5-bg: #d5f1f1; --hue5-fg: #0f5c5f;
+  --hue6-bg: #fbdcee; --hue6-fg: #96236b;
+  --hue7-bg: #e3e6ea; --hue7-fg: #3b424b;
+}
+
+/* 印刷用のページ（`.print-doc`）は、いつも明るい配色。 */
+@media (prefers-color-scheme: dark) {
+  :root:not(.print-doc) {
+    --bg: #16181c;
+    --surface: #1c1f24;
+    --subtle: #23272e;
+    --line: #333840;
+    --line-strong: #515863;
+    --fg: #e3e6ea;
+    --muted: #98a0ab;
+    --accent: #8db4ee;
+    --accent-hover: #abc8f4;
+    --on-accent: #10141a;
+    --select-bg: rgba(210, 153, 34, 0.28);
+    --select-edge: #d9a93a;
+    --focus: #6f9fe0;
+    --danger: #f2877f;
+    --danger-hover: #f6a39d;
+    --plus: #6fcf8a;
+    --minus: #f2877f;
+    --plus-bg: #15301f;
+    --minus-bg: #3a1d1c;
+    --plus-ln: #1b4029;
+    --minus-ln: #4d2422;
+    --mark: #4a3d10;
+    --open-bg: #173a23;
+    --open-fg: #7fd69a;
+    --merged-bg: #1b2f4f;
+    --merged-fg: #9ec1f5;
+    --closed-bg: #47201d;
+    --closed-fg: #f5a19a;
+    --hue0-bg: #1b2f4f; --hue0-fg: #9ec1f5;
+    --hue1-bg: #173a23; --hue1-fg: #7fd69a;
+    --hue2-bg: #47201d; --hue2-fg: #f5a19a;
+    --hue3-bg: #43310d; --hue3-fg: #f0c674;
+    --hue4-bg: #30224f; --hue4-fg: #c3a6f5;
+    --hue5-bg: #123a3c; --hue5-fg: #7fd3d6;
+    --hue6-bg: #45193a; --hue6-fg: #f2a0d3;
+    --hue7-bg: #333840; --hue7-fg: #c5cbd3;
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 14px/1.5 system-ui, -apple-system, "Hiragino Sans", sans-serif;
+}
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+/* ---- 全体の枠組み: 上にヘッダー、左にメニュー、右に本文 ---- */
+
+/* 画面の上に固定している帯の高さ: 上のバーと、広い画面ではパンくずの帯（下の `.crumbbar`）。
+   その下に貼り付けるものと、ジャンプで止まる位置は、これを基準にする。 */
+:root { --stuck: 3rem; }
+@media (min-width: 48.0625rem) { :root { --stuck: 5.75rem; } }
+html { scroll-padding-top: calc(var(--stuck) + 0.75rem); }
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  height: 3rem;
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--subtle);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font: 600 1.05rem ui-monospace, "SF Mono", Menlo, monospace;
+  color: var(--fg);
+  letter-spacing: -0.02em;
+}
+.brand:hover { text-decoration: none; }
+/* ロゴは元の 26px の 1.25 倍を2回（約 1.56 倍）。 */
+.brand img { display: block; width: 40.625px; height: 40.625px; }
+/* ロゴの中心を、畳んだサイドバー（幅 3.25rem、右に 1px の線）の中心線に合わせる。
+   ヘッダーの左の余白（1rem）とロゴの幅の半分を引いた分だけ、左へ寄せる。 */
+.brand { margin-left: calc((3.25rem - 1px) / 2 - 1rem - 40.625px / 2); }
+
+.topsearch input, .search-form input {
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+}
+.topsearch input { width: 18rem; max-width: 50vw; }
+
+.shell { display: flex; align-items: flex-start; }
+
+.sidebar {
+  position: sticky;
+  top: 3rem;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 15rem;
+  height: calc(100vh - 3rem);
+  border-right: 1px solid var(--line);
+  background: var(--subtle);
+  transition: flex-basis 0.15s ease;
+}
+.sidebar-body { flex: 1; min-height: 0; padding: 0.75rem 0.5rem; overflow-y: auto; overflow-x: hidden; }
+
+/* サイドバーを畳むボタン。下端に置く。 */
+.sidebar-toggle {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sidebar-toggle:hover { background: var(--line); color: var(--fg); }
+.sidebar-toggle .chevron { flex: none; width: 1rem; text-align: center; }
+.sidebar-toggle .chevron::before { content: "«"; font-size: 1rem; line-height: 1; }
+
+/* 畳んだ状態: アイコンだけの細い帯にする。文字は消し、アイコンを中央に寄せる。 */
+.sidebar-collapsed .sidebar { flex-basis: 3.25rem; }
+.sidebar-collapsed .sidebar-body { padding: 0.75rem 0.4rem; }
+.sidebar-collapsed .sidenav a { justify-content: center; gap: 0; padding: 0.5rem 0; font-size: 0; }
+.sidebar-collapsed .sidenav .count { display: none; }
+.sidebar-collapsed .place { justify-content: center; gap: 0; padding: 0.3rem 0; }
+.sidebar-collapsed .place-name { display: none; }
+.sidebar-collapsed .sidebar-toggle { justify-content: center; padding: 0.6rem 0; }
+.sidebar-collapsed .sidebar-toggle-label { display: none; }
+.sidebar-collapsed .sidebar-toggle .chevron::before { content: "»"; }
+@media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }
+
+/* メニューの先頭に出す、いま居るグループやリポジトリ。 */
+.place {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.5rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 4px;
+  color: var(--fg);
+  font-weight: 600;
+}
+.place:hover { background: var(--line); text-decoration: none; }
+.place-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 4px;
+  background: var(--line);
+  color: var(--fg);
+  font-weight: 600;
+  line-height: 1;
+}
+.avatar.large { width: 3rem; height: 3rem; font-size: 1.25rem; }
+.avatar.hue0 { background: var(--hue0-bg); color: var(--hue0-fg); }
+.avatar.hue1 { background: var(--hue1-bg); color: var(--hue1-fg); }
+.avatar.hue2 { background: var(--hue2-bg); color: var(--hue2-fg); }
+.avatar.hue3 { background: var(--hue3-bg); color: var(--hue3-fg); }
+.avatar.hue4 { background: var(--hue4-bg); color: var(--hue4-fg); }
+.avatar.hue5 { background: var(--hue5-bg); color: var(--hue5-fg); }
+.avatar.hue6 { background: var(--hue6-bg); color: var(--hue6-fg); }
+.avatar.hue7 { background: var(--hue7-bg); color: var(--hue7-fg); }
+
+.icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sidenav { display: grid; gap: 1px; }
+.sidenav a {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 4px;
+  color: var(--fg);
+}
+.sidenav a .icon { color: var(--muted); }
+.sidenav a:hover { background: var(--line); text-decoration: none; }
+.sidenav a.active { background: var(--line); font-weight: 600; }
+.sidenav a.active .icon { color: var(--fg); }
+.sidenav .count { margin-left: auto; background: var(--line); }
+.sidenav a:hover .count, .sidenav a.active .count { background: var(--surface); }
+.sidenav hr { width: 100%; margin: 0.4rem 0; border: 0; border-top: 1px solid var(--line); }
+/* 下に項目を持つもの（Settings）。見出しはリンクで、右端の矢印が開け閉めする。 */
+.nav-group > summary { display: flex; align-items: center; border-radius: 4px; list-style: none; cursor: pointer; }
+.nav-group > summary::-webkit-details-marker { display: none; }
+.nav-group > summary:hover { background: var(--line); }
+.nav-group > summary > a { flex: 1; min-width: 0; }
+.nav-group > summary > a:hover { background: none; }
+.nav-group-toggle { flex: none; width: 1.75rem; align-self: stretch; display: grid; place-items: center; color: var(--muted); }
+.nav-group-toggle::before { content: ""; width: 0.4rem; height: 0.4rem; border-right: 1.5px solid; border-bottom: 1.5px solid; transform: rotate(-45deg); transition: transform 0.12s; }
+.nav-group[open] .nav-group-toggle::before { transform: rotate(45deg); }
+.nav-sub { display: grid; gap: 1px; margin: 1px 0 0.25rem; }
+.sidenav .nav-sub a { padding-left: 2.1rem; font-size: 0.875rem; color: var(--muted); }
+.sidenav .nav-sub a.active { color: var(--fg); }
+.sidebar-collapsed .nav-sub, .sidebar-collapsed .nav-group-toggle { display: none; }
+@media (prefers-reduced-motion: reduce) { .nav-group-toggle::before { transition: none; } }
+
+.page { flex: 1; min-width: 0; }
+
+.crumbbar {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1.5rem;
+  border-bottom: 1px solid var(--line);
+}
+/* 広い画面では、上のバーのすぐ下に固定する（狭い画面では、本文の見える高さを取りすぎる）。 */
+@media (min-width: 48.0625rem) {
+  .crumbbar { position: sticky; top: 3rem; z-index: 18; height: 2.75rem; background: var(--bg); }
+  .crumbs { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+.crumbs .sep { color: var(--muted); margin: 0 0.4rem; }
+.crumbs a { color: var(--muted); }
+.crumbs a:last-child { color: var(--fg); font-weight: 600; }
+
+main {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.5rem 4rem;
+}
+/* 差分は横に長いので、幅を使い切る。 */
+main.wide, main.review { max-width: none; }
+
+/* 狭い画面では、メニューを本文の上に横並びで置く。 */
+@media (max-width: 48rem) {
+  .shell { display: block; }
+  .sidebar {
+    position: static;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: auto;
+    padding: 0.4rem 0.75rem;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .place { margin-bottom: 0; }
+  .place-name { display: none; }
+  .sidenav { display: flex; gap: 0.25rem; }
+  .sidenav a { white-space: nowrap; }
+  .sidenav .count { margin-left: 0; }
+  .sidenav hr { display: none; }
+  .crumbbar, main { padding-left: 1rem; padding-right: 1rem; }
+}
+
+.search-form { display: flex; gap: 0.5rem; margin-bottom: 1.25rem; }
+.search-form input { flex: 1; max-width: 34rem; padding: 0.45rem 0.7rem; }
+.section { font-size: 1rem; margin: 1.5rem 0 0.6rem; }
+.state { white-space: nowrap; text-transform: capitalize; }
+
+h1 { font-size: 1.5rem; font-weight: 600; line-height: 1.3; margin: 0 0 1rem; }
+
+.empty { color: var(--muted); }
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+.list li { padding: 0.6rem 1rem; }
+.list li + li { border-top: 1px solid var(--line); }
+.list p { margin: 0.2rem 0 0; color: var(--muted); }
+
+.path {
+  margin-left: 0.5rem;
+  color: var(--muted);
+  font: 0.8rem ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+h2 { font-size: 1.125rem; font-weight: 600; margin: 1.75rem 0 0.6rem; }
+
+code, .mono, .code {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.88em;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+.heading h1 { margin: 0; }
+
+.actions { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+
+.lead { color: var(--muted); margin: 0 0 1rem; }
+
+.place-title { display: flex; align-items: center; gap: 0.9rem; min-width: 0; }
+.place-title h1 { margin: 0; }
+.place-title p { margin: 0.1rem 0 0; }
+.stats { display: flex; gap: 1.5rem; flex-wrap: wrap; margin: 0 0 1.1rem; }
+.stats a { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--fg); }
+.stats .icon { color: var(--muted); }
+
+/* 何も無いときの案内。 */
+.empty-state {
+  padding: 3rem 1rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: 4px;
+  text-align: center;
+}
+.empty-state > .icon { width: 2.5rem; height: 2.5rem; color: var(--muted); stroke-width: 1; }
+.empty-state h2 { margin: 0.6rem 0 0.25rem; }
+.empty-state p { max-width: 32rem; margin: 0 auto; color: var(--muted); }
+.empty-state .button { margin-top: 1.1rem; }
+.error-code { color: var(--muted); font-size: 3rem; font-weight: 600; line-height: 1.1; }
+h2.first { margin-top: 0; }
+.panel h3 { margin: 1.25rem 0 0.5rem; font-size: 0.95rem; }
+
+/* ボタンは4段階: 既定（枠線）、primary（塗り）、destructive（赤の塗り）、link（枠なし）。 */
+.button {
+  display: inline-block;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.button:hover { text-decoration: none; background: var(--subtle); border-color: var(--muted); }
+.button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.button.destructive { background: var(--danger); border-color: var(--danger); color: var(--on-accent); }
+.button.destructive:hover { background: var(--danger-hover); border-color: var(--danger-hover); }
+.button.link { border-color: transparent; background: none; color: var(--accent); }
+.button.link:hover { background: var(--subtle); border-color: transparent; }
+.button:disabled { opacity: 0.55; cursor: not-allowed; }
+.button.small { padding: 0.15rem 0.55rem; font-size: 0.8125rem; }
+.button .icon { margin-right: 0.35rem; vertical-align: -0.15em; }
+
+.form { display: grid; gap: 1rem; max-width: 34rem; }
+.form label { display: grid; gap: 0.3rem; font-weight: 600; font-size: 0.875rem; }
+.form small { font-weight: 400; color: var(--muted); }
+.fetch-hint { display: block; color: var(--muted); }
+.fetch-hint.attention { color: var(--hue3-fg); }
+.form input, .form textarea {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+  font-weight: 400;
+}
+.form input:focus, .form textarea:focus, .form select:focus { outline: 2px solid var(--focus); outline-offset: -1px; border-color: var(--focus); }
+
+.error {
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--closed-fg);
+  border-radius: 4px;
+  background: var(--closed-bg);
+  color: var(--closed-fg);
+  max-width: 34rem;
+}
+
+.settings { max-width: 46rem; }
+.settings.danger { border-color: var(--closed-fg); }
+.settings.danger h2 { color: var(--danger); }
+
+/* URL の固定部分を入力欄の前に見せる。 */
+.input-group { display: flex; }
+.input-group .prefix {
+  display: flex;
+  align-items: center;
+  padding: 0 0.6rem;
+  border: 1px solid var(--line-strong);
+  border-right: 0;
+  border-radius: 4px 0 0 4px;
+  background: var(--subtle);
+  color: var(--muted);
+  font-weight: 400;
+  white-space: nowrap;
+}
+.input-group input { flex: 1; min-width: 6rem; border-radius: 0 4px 4px 0; }
+
+.code {
+  margin: 0;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  overflow-x: auto;
+}
+
+.tag.warn { background: var(--closed-bg); color: var(--closed-fg); }
+.tag.attention { background: var(--hue3-bg); color: var(--hue3-fg); }
+/* issue の目的。 */
+.tag.purpose { margin-left: 0; background: var(--merged-bg); color: var(--merged-fg); }
+.status-line .tag.purpose { margin-left: 0.4rem; }
+/* 一覧の絞り込み（issue の目的）。 */
+.filters { display: flex; align-items: center; gap: 0.4rem; margin: -0.5rem 0 1rem; font-size: 0.82rem; }
+.filters a { padding: 0.1rem 0.6rem; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); text-decoration: none; }
+.filters a:hover { color: var(--fg); }
+.filters a.active { border-color: transparent; background: var(--merged-bg); color: var(--merged-fg); }
+/* コメントで呼んだエージェントへの依頼の状況。 */
+.agent-jobs { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.6rem 0 0; }
+.agent-jobs .tag { margin-left: 0; }
+.tag.job.is-running { background: var(--merged-bg); color: var(--merged-fg); }
+.tag.job.is-done { background: var(--open-bg); color: var(--open-fg); }
+.tag.job.is-error { background: var(--closed-bg); color: var(--closed-fg); }
+.agent-jobs { align-items: center; }
+.job-retry { display: inline-flex; margin-left: -0.15rem; }
+.job-retry button {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.5rem; height: 1.5rem; padding: 0;
+  border: 1px solid transparent; border-radius: 999px;
+  background: none; color: var(--muted); cursor: pointer;
+}
+.job-retry button:hover { background: var(--subtle); color: var(--fg); border-color: var(--line); }
+.job-error { flex-basis: 100%; color: var(--closed-fg); font-size: 0.8125rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+a.tag:hover { text-decoration: underline; }
+.tag .icon { width: 0.75rem; height: 0.75rem; margin-right: 0.2rem; vertical-align: -0.1em; stroke-width: 2; }
+.tag {
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--subtle);
+  color: var(--muted);
+  font: 500 0.75rem/1.5 system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+/* ---- repository browser ---- */
+
+.muted { color: var(--muted); }
+.right { margin-left: auto; }
+.pad { padding: 0.9rem 1rem; margin: 0; }
+.center { text-align: center; }
+.center img { max-width: 100%; }
+
+.tabs {
+  display: flex;
+  gap: 1.25rem;
+  margin: 0 0 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+.tabs a { padding: 0.45rem 0.1rem; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs a:hover { color: var(--fg); text-decoration: none; }
+.tabs a.active { color: var(--fg); border-bottom-color: var(--accent); font-weight: 600; }
+
+.toolbar { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
+.filepath .sep { color: var(--muted); margin: 0 0.3rem; }
+.button.static { cursor: default; }
+.button.static:hover { background: var(--surface); border-color: var(--line-strong); }
+
+/* <details> で作るドロップダウン。開いた中身は ul か .menu-body。 */
+.menu { position: relative; }
+.menu summary { list-style: none; }
+.menu summary::-webkit-details-marker { display: none; }
+.menu summary::after { content: " ▾"; color: var(--muted); }
+.menu summary.primary::after { color: inherit; }
+.menu > ul, .menu-body {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 14rem;
+  max-height: 22rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.3rem 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+}
+.menu.end > ul, .menu.end > .menu-body { left: auto; right: 0; }
+.menu-body ul { margin: 0; padding: 0; list-style: none; }
+.menu-title { margin: 0; padding: 0.45rem 0.9rem 0.2rem; color: var(--muted); font-size: 0.75rem; font-weight: 600; }
+.menu li a { display: block; padding: 0.3rem 0.9rem; color: var(--fg); }
+.menu li a:hover { background: var(--subtle); text-decoration: none; }
+
+.clone-box { width: 30rem; max-width: 80vw; padding: 0.75rem; }
+.clone-heading { margin: 0.9rem 0 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--line); font-size: 0.8125rem; color: var(--muted); }
+.clone-hint { margin: 0.3rem 0 0.7rem; font-size: 0.75rem; line-height: 1.45; color: var(--muted); }
+.clone-hint:last-child { margin-bottom: 0; }
+.clone-box label { display: block; margin-bottom: 0.35rem; font-size: 0.8125rem; font-weight: 600; }
+.copy-row { display: flex; gap: 0.4rem; }
+/* review の見出しの右上。VS Code で開くボタンを、Edit / Close の上に置く。 */
+.head-side { display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem; }
+/* VS Code の青。ほかのボタンと取り違えないよう、ここだけ鮮やかにする。 */
+.button.vscode { background: #0078d4; border-color: #0078d4; color: #fff; font-weight: 600; }
+.button.vscode:hover { background: #1a8cff; border-color: #1a8cff; }
+.button.vscode:focus-visible { outline: 2px solid #6cb8ff; outline-offset: 2px; }
+/* 2 つに分かれたボタン: 左がいつもの操作、右の ▾ がほかの選択肢のメニュー。 */
+.split-button { display: flex; }
+.split-button > .button { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.split-button > .menu > summary.button {
+  height: 100%; padding-left: 0.45rem; padding-right: 0.45rem;
+  border-top-left-radius: 0; border-bottom-left-radius: 0;
+  border-left: 1px solid rgb(255 255 255 / 0.35);
+  cursor: pointer; user-select: none;
+}
+.split-button > .menu > summary.button::after { content: "▾"; color: inherit; }
+.editor-menu .menu-body { min-width: 12rem; padding: 0.3rem; }
+.editor-menu .menu-body button {
+  display: flex; align-items: center; gap: 0.5rem; width: 100%;
+  padding: 0.35rem 0.6rem; border: 0; border-radius: 4px;
+  background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer;
+}
+.editor-menu .menu-body button:hover { background: var(--subtle); }
+/* ダイアログは 1 つで、どちらのコマンドを出すかを data-mode で切り替える。 */
+.editor-dialog[data-mode="vscode"] .for-terminal, .editor-dialog[data-mode="terminal"] .for-vscode { display: none; }
+.dialog.editor-dialog { width: min(44rem, calc(100vw - 2rem)); }
+.editor-dialog .copy-row { margin-bottom: 0.75rem; }
+.editor-dialog .editor-prepare { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.75rem; }
+.copy-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--subtle);
+  color: var(--fg);
+}
+.copy-row .button .icon { margin: 0; }
+.button.copied { border-color: var(--open-fg); background: var(--open-bg); color: var(--open-fg); }
+.copy-path {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.copy-path[hidden] { display: none; }
+.copy-path .icon { margin: 0; }
+.copy-path:hover { background: var(--line); color: var(--fg); }
+.copy-path.copied { color: var(--open-fg); }
+.copy-path.copied::after { content: "Copied"; margin-left: 0.35rem; font-size: 0.75rem; font-weight: 600; }
+
+.panel {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  margin-bottom: 1.25rem;
+  overflow: hidden;
+}
+.panel-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  padding: 0.55rem 1rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--subtle);
+  font-size: 0.875rem;
+}
+.panel-head .subject { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panel-head .muted { white-space: nowrap; }
+
+.files { width: 100%; border-collapse: collapse; }
+.files td { padding: 0.4rem 1rem; }
+.files tr + tr td { border-top: 1px solid var(--line); }
+.files .name .icon { margin-right: 0.5rem; vertical-align: -0.15em; color: var(--muted); }
+.files .name.dir .icon { color: var(--accent); }
+.files .name.dir a { font-weight: 600; }
+.files .size { text-align: right; white-space: nowrap; font-size: 0.8125rem; }
+
+.panel-head .icon { align-self: center; color: var(--muted); }
+.file-head { align-items: center; }
+
+.blob {
+  margin: 0;
+  padding: 0.6rem 0;
+  overflow-x: auto;
+  counter-reset: line;
+  font: 0.82rem/1.5 ui-monospace, "SF Mono", Menlo, monospace;
+  tab-size: 4;
+}
+.blob .line::before {
+  counter-increment: line;
+  content: counter(line);
+  display: inline-block;
+  width: 3.5rem;
+  padding-right: 1rem;
+  text-align: right;
+  color: var(--muted);
+  user-select: none;
+}
+.blob .line:target { background: var(--mark); }
+
+.commit-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.commit-row .subject { color: var(--fg); font-weight: 600; }
+.pager { display: flex; gap: 0.5rem; margin-top: 1rem; }
+
+.message {
+  margin: 0 0 1rem;
+  padding: 0.7rem 1rem;
+  border-left: 3px solid var(--line);
+  white-space: pre-wrap;
+  font: 0.85rem/1.5 ui-monospace, "SF Mono", Menlo, monospace;
+}
+.meta { display: grid; grid-template-columns: max-content 1fr; gap: 0.2rem 1rem; margin: 0 0 1.25rem; font-size: 0.875rem; }
+.meta dt { color: var(--muted); }
+.meta dd { margin: 0; overflow-wrap: anywhere; }
+
+.plus { color: var(--plus); }
+.minus { color: var(--minus); }
+
+.scroll { overflow-x: auto; }
+.diff { width: 100%; border-collapse: collapse; font: 0.8rem/1.45 ui-monospace, "SF Mono", Menlo, monospace; tab-size: 4; }
+.diff td { padding: 0 0.6rem; vertical-align: top; }
+.diff .ln { width: 1%; min-width: 2.6rem; text-align: right; color: var(--muted); user-select: none; white-space: nowrap; }
+.diff .src { white-space: pre; }
+.diff .src::before { content: " "; display: inline-block; width: 1.1ch; color: var(--muted); }
+.diff .ln, .diff .act { background: var(--subtle); }
+.diff .add { background: var(--plus-bg); }
+.diff .add .ln, .diff .add .act { background: var(--plus-ln); }
+.diff .del .ln, .diff .del .act { background: var(--minus-ln); }
+.diff .add .src::before { content: "+"; }
+.diff .del { background: var(--minus-bg); }
+.diff .del .src::before { content: "−"; }
+.diff .meta .src { color: var(--muted); font-style: italic; }
+.diff .hunk td { padding: 0.25rem 0.6rem; background: var(--subtle); color: var(--muted); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.diff tr.hunk:first-child td { border-top: 0; }
+
+.markdown { overflow-wrap: anywhere; }
+.markdown > :first-child { margin-top: 0; }
+.markdown > :last-child { margin-bottom: 0; }
+.markdown h1, .markdown h2 { padding-bottom: 0.25rem; border-bottom: 1px solid var(--line); }
+.markdown h1 { font-size: 1.5rem; margin: 1.5rem 0 0.8rem; }
+.markdown h2 { font-size: 1.2rem; margin: 1.5rem 0 0.7rem; }
+.markdown h3 { font-size: 1.05rem; }
+.markdown img { max-width: 100%; }
+.markdown pre {
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--subtle);
+  overflow-x: auto;
+  font: 0.82rem/1.5 ui-monospace, "SF Mono", Menlo, monospace;
+}
+/* コードブロックから描いた図（mermaid、PlantUML）。元の文は「Source」の中。 */
+.markdown .diagram { margin: 1rem 0; }
+.markdown .diagram-view {
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow-x: auto;
+  text-align: center;
+}
+.markdown .diagram-view svg, .markdown .diagram-view img { max-width: 100%; height: auto; }
+/* PlantUML の絵は明るい地の色で描かれているので、暗い配色でも白い地に置く。 */
+.markdown .diagram.plantuml .diagram-view { background: #fff; }
+.markdown .diagram-source { margin-top: 0.3rem; font-size: 0.82rem; color: var(--muted); }
+.markdown .diagram-source summary { cursor: pointer; width: fit-content; }
+.markdown .diagram-source pre { margin: 0.4rem 0 0; color: var(--fg); }
+.markdown .diagram-error { margin: -0.5rem 0 1rem; font-size: 0.82rem; color: var(--danger); }
+.markdown :not(pre) > code { padding: 0.1rem 0.3rem; border-radius: 4px; background: var(--subtle); border: 1px solid var(--line); }
+.markdown blockquote { margin: 0 0 1rem; padding-left: 1rem; border-left: 3px solid var(--line); color: var(--muted); }
+.markdown table { border-collapse: collapse; display: block; overflow-x: auto; }
+.markdown th, .markdown td { padding: 0.3rem 0.7rem; border: 1px solid var(--line); }
+/* 項目のあいだに空行が1つでもあると、Markdown は全部の項目を段落にする。
+   それで項目の間隔が急に開かないように、詰まったリストと同じ間隔にそろえる。 */
+.markdown ul, .markdown ol { padding-left: 2em; }
+.markdown li + li { margin-top: 0.25em; }
+.markdown li > p { margin: 0; }
+.markdown li > p + p { margin-top: 0.5em; }
+.markdown li > ul, .markdown li > ol { margin: 0.25em 0 0; }
+.markdown li:has(> input[type="checkbox"]) { list-style: none; margin-left: -1.3rem; }
+.markdown input[type="checkbox"]:enabled { cursor: pointer; }
+.markdown .tasks-stale { margin: 0.6rem 0 0; }
+
+/* ---- issues and threads ---- */
+
+.issue-summary { margin-top: 0.75rem; }
+.summary-version > summary { cursor: pointer; }
+.version-foot { border-top: 1px solid var(--line); }
+
+.form.wide { max-width: 46rem; }
+/* review や issue の、その場で開く編集フォーム。 */
+.edit-in-place { margin: 0 0 1rem; padding: 1rem; }
+.edit-in-place .form.wide { max-width: none; }
+.edit-in-place > .error { margin-top: 0; }
+.form textarea { resize: vertical; min-height: 2.6rem; }
+
+.count {
+  display: inline-block;
+  min-width: 1.5rem;
+  margin-left: 0.25rem;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  background: var(--subtle);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: center;
+}
+.active > .count { background: var(--line); color: var(--fg); }
+
+/* 一覧の1行: 左に（アイコン、アバター、）題名と補足、右に数や時刻。 */
+.row { display: flex; align-items: center; gap: 0.75rem; }
+.row > .icon { color: var(--muted); }
+.row-main { flex: 1; min-width: 0; }
+.row-main .subject { color: var(--fg); font-weight: 600; overflow-wrap: anywhere; }
+.row-stats {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.9rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+.row-stats > span { display: inline-flex; align-items: center; gap: 0.3rem; }
+.row-stats .tag { margin-left: 0; }
+.row-stats .when { min-width: 9.5rem; justify-content: flex-end; }
+@media (max-width: 48rem) { .row-stats .when { display: none; } }
+
+/* 状態で絞り込むタブと、その右の作成ボタン。 */
+.tabs-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+.tabs-row .tabs { margin: 0; border-bottom: 0; }
+.tabs-row .button { margin-bottom: 0.45rem; }
+
+.heading h1 .number { font-weight: 400; }
+.status-line { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; margin: 0 0 1.25rem; }
+.status-line .tag { margin-left: 0; }
+.state {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: var(--subtle);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.state.open { background: var(--open-bg); color: var(--open-fg); }
+.state.merged { background: var(--merged-bg); color: var(--merged-fg); }
+.state.closed { background: var(--closed-bg); color: var(--closed-fg); }
+
+/* 会話の流れ。左に縦線を通し、項目ごとに種類を示す丸いアイコンを置く。 */
+.timeline { position: relative; }
+.timeline::before {
+  content: "";
+  position: absolute;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  left: calc(0.9375rem - 1px);
+  border-left: 2px solid var(--line);
+}
+.timeline-item { position: relative; margin-bottom: 1.25rem; padding-left: 2.75rem; }
+.timeline-item > .thread { margin-bottom: 0; }
+.timeline-item.event p { margin: 0; line-height: 1.875rem; }
+
+.bubble {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--subtle);
+  color: var(--muted);
+}
+.timeline-item > .bubble { position: absolute; top: 0.2rem; left: 0; }
+.timeline-item.event > .bubble { top: 0; }
+.bubble.reopened, .bubble.ready { border-color: transparent; background: var(--open-bg); color: var(--open-fg); }
+.bubble.merged { border-color: transparent; background: var(--merged-bg); color: var(--merged-fg); }
+.bubble.waiting { border-color: transparent; background: var(--hue3-bg); color: var(--hue3-fg); }
+.bubble.closed, .bubble.conflict, .bubble.missing { border-color: transparent; background: var(--closed-bg); color: var(--closed-fg); }
+
+.thread > summary, .diff-file > summary { cursor: pointer; list-style: none; align-items: center; }
+.thread > summary::-webkit-details-marker, .diff-file > summary::-webkit-details-marker { display: none; }
+.thread > summary::before, .diff-file > summary::before { content: "▸"; color: var(--muted); }
+.thread[open] > summary::before, .diff-file[open] > summary::before { content: "▾"; }
+.thread:not([open]) > summary, .diff-file:not([open]) > summary { border-bottom: 0; }
+.resolved-tag { background: var(--open-bg); color: var(--open-fg); }
+
+.note { padding: 0.8rem 1rem; }
+.note + .note { border-top: 1px solid var(--line); }
+/* 返信は地の色を変えて、起点のコメントと見分けられるようにする。 */
+.reply-note { background: var(--subtle); }
+/* 返信は起点のコメントより一段下げて、スレッドの構造を見せる。 */
+.note + .note, .thread-foot { padding-left: 2.25rem; }
+.note > header { display: flex; align-items: baseline; gap: 0.6rem; margin-bottom: 0.4rem; font-size: 0.875rem; }
+.note > header a { font-size: 0.82rem; }
+.note:target { background: var(--mark); }
+
+.thread-foot {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  padding-top: 0.7rem;
+  padding-bottom: 0.7rem;
+  padding-right: 1rem;
+  border-top: 1px solid var(--line);
+  background: var(--subtle);
+}
+.reply { display: flex; align-items: flex-end; gap: 0.6rem; flex: 1 1 22rem; }
+.reply textarea {
+  flex: 1;
+  min-height: 2.3rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+  resize: vertical;
+}
+.reply textarea:focus { outline: 2px solid var(--focus); outline-offset: -1px; border-color: var(--focus); }
+
+/* 返信欄を選んだあと: 入力欄が幅いっぱいに広がり、ボタンはその下に並ぶ。 */
+.thread-foot .reply .button[type="button"] { display: none; }
+.thread-foot:not(.is-open) .md-tabs { display: none; }
+.thread-foot.is-open .reply { display: contents; }
+.thread-foot.is-open .reply .md-editor { flex: 1 1 100%; }
+.thread-foot.is-open .reply .button[type="button"] { display: inline-block; }
+
+.new-thread { max-width: none; }
+/* issue のコメントの入力欄の下: 呼んだエージェントに、全スレッドを渡すか、ほかのブランチも読ませるか。 */
+.ask-options { display: flex; flex-wrap: wrap; gap: 0.3rem 1.25rem; }
+.form .ask-options label, .ask-options label {
+  display: flex; align-items: center; gap: 0.4rem; width: fit-content;
+  margin: 0; color: var(--muted); font-size: 0.8125rem; font-weight: 400; cursor: pointer;
+}
+.ask-options input { margin: 0; }
+.ask-options label:hover { color: var(--fg); }
+.thread-foot:not(.is-open) .ask-options { display: none; }
+.thread-foot.is-open .reply .ask-options { flex: 1 1 100%; }
+/* コメントの Edit で、そのコメントの場所に開く入力欄。 */
+.note-edit { max-width: none; gap: 0.6rem; }
+/* Delete のダイアログが開いているあいだ、消そうとしているコメントを示す。 */
+.note.is-deleting { box-shadow: inset 3px 0 0 var(--danger, #d1242f); }
+
+/* Markdown の入力欄に app.js が付ける Write / Preview の切り替え。 */
+.md-editor { display: grid; min-width: 0; }
+.reply .md-editor { flex: 1; }
+.md-editor textarea { width: 100%; }
+.md-tabs { display: flex; gap: 0.25rem; margin-bottom: 0.35rem; }
+.md-tabs button {
+  padding: 0.2rem 0.6rem;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.md-tabs button:hover { color: var(--fg); }
+.md-tabs button.active { background: var(--line); color: var(--fg); }
+.md-tabs .md-note { margin-left: auto; align-self: center; color: var(--muted); font-size: 0.8125rem; font-weight: 400; }
+.md-tabs .md-note:empty + .md-attach { margin-left: auto; }
+.md-tabs .md-note:empty { display: none; }
+.md-preview {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  font-weight: 400;
+}
+
+/* ---- pull requests ---- */
+
+.branch { padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--subtle); color: var(--fg); }
+.subtabs { margin-top: 0; }
+
+.branch-pick { display: flex; align-items: end; gap: 0.8rem; flex-wrap: wrap; }
+.branch-pick label { flex: 1 1 12rem; }
+.branch-pick .arrow { padding-bottom: 0.45rem; color: var(--muted); }
+.form select {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+  font-weight: 400;
+}
+
+.notice {
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 4px;
+  background: var(--surface);
+  font-size: 0.875rem;
+}
+
+/* マージ欄: 左に状態のアイコン、右に説明と操作。 */
+.merge-box { display: flex; align-items: flex-start; gap: 0.9rem; padding: 1rem; overflow: visible; }
+.merge-body { flex: 1; min-width: 0; }
+.merge-body p { margin: 0 0 0.2rem; }
+.merge-title { font-size: 1rem; font-weight: 600; line-height: 1.875rem; }
+.merge-box .conflicts { margin: 0.5rem 0 0; padding-left: 1.2rem; }
+.merge-form { display: grid; gap: 0.4rem; margin-top: 0.8rem; padding-top: 0.8rem; border-top: 1px solid var(--line); }
+.merge-form label.disabled { color: var(--muted); }
+.merge-form .actions { gap: 1rem; margin-top: 0.5rem; }
+
+.thread-loc { padding: 0.6rem 1rem 0; font-size: 0.8125rem; }
+.context {
+  margin: 0.4rem 0 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow-x: auto;
+  font: 0.8rem/1.45 ui-monospace, "SF Mono", Menlo, monospace;
+  tab-size: 4;
+}
+/* 行は span がブロックとして作るので、pre 内の改行は詰める（残すと1行おきに空行ができる）。 */
+.context { white-space: normal; }
+.context span { display: block; padding: 0 0.6rem; white-space: pre; }
+.context span::before { content: " "; display: inline-block; width: 1.1ch; color: var(--muted); }
+.context .add { background: var(--plus-bg); }
+.context .add::before { content: "+"; }
+.context .del { background: var(--minus-bg); }
+.context .del::before { content: "−"; }
+
+.diff .act { width: 1%; padding: 0 0 0 0.3rem; text-align: center; user-select: none; }
+.diff .act a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.15rem;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--on-accent);
+  vertical-align: top;
+  opacity: 0;
+}
+.diff .act .icon { width: 0.8rem; height: 0.8rem; }
+.diff tr:hover .act a, .diff .act a:focus { opacity: 1; text-decoration: none; }
+/* コメントを書こうとしている範囲（選んでいる途中と、入力欄を開いたあと）。 */
+.diff tr.selected > td, .diff tr.selecting > td { box-shadow: inset 0 0 0 100rem var(--select-bg); }
+.diff tr.selected > .act, .diff tr.selecting > .act { box-shadow: inset 0 0 0 100rem var(--select-bg), inset 3px 0 0 var(--select-edge); }
+.diff tr.selecting.edge .act a { opacity: 1; }
+.selecting-lines, .selecting-lines * { cursor: ns-resize !important; user-select: none; }
+/* 行に付いたスレッドとコメント欄は、コードと違って通常の書体・折り返しで見せる。 */
+.diff .inline > td {
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--subtle);
+  font: 14px/1.5 system-ui, -apple-system, "Hiragino Sans", sans-serif;
+  white-space: normal;
+}
+.diff .inline .thread { max-width: 52rem; margin-bottom: 0.75rem; }
+.diff .inline .thread:last-child { margin-bottom: 0; }
+.line-form { max-width: 52rem; scroll-margin-top: 6rem; }
+
+/* PR の差分: 左に変更ファイルの一覧、右に差分。 */
+/* 左にファイルの木、右に差分。あいだの細い帯（.tree-handle）を左右に引くと木の幅が変わり、押すと横に畳まれる。 */
+.changes {
+  display: grid;
+  grid-template-columns: var(--tree-width, 17rem) auto minmax(0, 1fr);
+  column-gap: 0.4rem;
+  align-items: start;
+  transition: grid-template-columns 0.18s ease;
+}
+.changes > .file-tree { grid-column: 1; min-width: 0; overflow: hidden; }
+.changes > .tree-handle { grid-column: 2; }
+.changes > .changes-main { grid-column: 3; min-width: 0; }
+.tree-handle {
+  position: sticky;
+  top: calc(var(--stuck) + 0.75rem);
+  display: flex; align-items: center; justify-content: center;
+  width: 0.9rem; height: calc(100vh - var(--stuck) - 2rem);
+  padding: 0; border: 0; border-radius: 4px;
+  background: none; color: var(--muted);
+  font: inherit; font-size: 0.9rem; line-height: 1; cursor: col-resize; touch-action: none;
+}
+.tree-handle::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: var(--line); }
+.tree-handle > span { position: relative; padding: 0.5rem 0; background: var(--bg); }
+.tree-handle:hover { color: var(--fg); background: var(--subtle); }
+.tree-handle:hover > span { background: var(--subtle); }
+.tree-handle:hover::before { background: var(--line-strong); }
+.tree-hidden .changes { grid-template-columns: 0rem auto minmax(0, 1fr); }
+.tree-hidden .tree-handle { cursor: pointer; }
+/* 引いている間は、すべらせずに指に付いてこさせる。文字は選ばせない。 */
+.tree-dragging .changes { transition: none; }
+.tree-dragging { cursor: col-resize; user-select: none; -webkit-user-select: none; }
+.tree-dragging .tree-handle { color: var(--fg); background: var(--subtle); }
+.tree-dragging .tree-handle > span { background: var(--subtle); }
+/* ここで離すと畳まれる、という幅まで狭めた。 */
+.tree-closing .changes > .file-tree { opacity: 0.35; }
+.tree-hidden .changes > .file-tree { visibility: hidden; transition: visibility 0s 0.18s; }
+@media (prefers-reduced-motion: reduce) {
+  .changes { transition: none; }
+  .tree-hidden .changes > .file-tree { transition: none; }
+}
+.file-tree {
+  position: sticky;
+  top: calc(var(--stuck) + 0.75rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: calc(100vh - var(--stuck) - 2rem);
+  font-size: 0.8125rem;
+}
+.tree-filter {
+  flex: none;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+}
+.tree-body { overflow-y: auto; min-height: 0; }
+.tree-dir > summary, .tree-file {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.4rem;
+  border-radius: 4px;
+  color: var(--fg);
+  cursor: pointer;
+  list-style: none;
+}
+.tree-dir > summary::-webkit-details-marker { display: none; }
+.tree-dir > summary::before { content: "▸"; flex: none; width: 0.7rem; color: var(--muted); font-size: 0.7rem; }
+.tree-dir[open] > summary::before { content: "▾"; }
+.tree-dir > summary:hover, .tree-file:hover { background: var(--subtle); text-decoration: none; }
+.tree-dir > summary .icon, .tree-file .icon { flex: none; color: var(--muted); }
+.tree-dir > summary .tree-name { font-weight: 600; }
+/* 階層が深くなるごとに字下げし、縦の線でつながりを見せる。 */
+.tree-children { margin-left: 0.72rem; padding-left: 0.45rem; border-left: 1px solid var(--line); }
+/* ファイルは、ディレクトリの開閉の印の分だけ右に寄せて、名前の頭をそろえる。 */
+.tree-file { padding-left: 1.45rem; }
+.tree-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.tree-mark {
+  flex: none;
+  margin-left: auto;
+  width: 1.05rem;
+  height: 1.05rem;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 0.95rem;
+  text-align: center;
+}
+.tree-mark.is-added { color: var(--open-fg); }
+.tree-mark.is-deleted { color: var(--closed-fg); }
+.tree-mark.is-modified { color: var(--hue3-fg); }
+.tree-mark.is-renamed { color: var(--accent); }
+.tree-file:target, .tree-file.current { background: var(--subtle); font-weight: 600; }
+.tree-empty { margin: 0.25rem 0.4rem; }
+@media (max-width: 70rem) {
+  .changes { display: block; }
+  .file-tree, .tree-handle { display: none; }
+}
+
+/* ブランチ一覧: 接頭辞（feat/ など）ごとの折りたたみ */
+.branch-groups { display: grid; gap: 0.5rem; }
+.branch-group { border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
+.branch-group > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1rem;
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+.branch-group > summary::-webkit-details-marker { display: none; }
+.branch-group > summary::before { content: "▸"; color: var(--muted); }
+.branch-group[open] > summary::before { content: "▾"; }
+.branch-group[open] > summary { border-bottom: 1px solid var(--line); }
+.branch-group > .list { border: 0; border-radius: 0; }
+
+/* 操作の結果の知らせ（Fetch など）。一度だけ出る。 */
+.flash { margin: 0 0 1rem; border-left-color: var(--open-fg); }
+.flash.is-error { border-left-color: var(--closed-fg); }
+
+/* コメントの見出しの右端: 縦の「…」で開く操作（Copy link / PDF / Edit / Delete） */
+.note-actions { display: inline-flex; align-items: center; gap: 0.75rem; }
+.note-menu > summary {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem;
+  border-radius: 4px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.note-menu > summary::after { content: none; }
+.note-menu > summary:hover, .note-menu[open] > summary { background: var(--line); color: var(--fg); }
+.note-menu > summary .icon { margin: 0; fill: currentColor; }
+.note-menu > ul { min-width: 9rem; font-weight: 400; }
+.note-menu li a.danger { color: var(--closed-fg); }
+.note-menu li a.copied { color: var(--open-fg); }
+
+/* 設定画面 */
+.topbar-link { display: inline-flex; align-items: center; margin-left: auto; padding: 0.35rem; border-radius: 4px; color: inherit; opacity: 0.8; }
+.topbar-link:hover { opacity: 1; background: rgba(127, 127, 127, 0.18); text-decoration: none; }
+.settings-page { max-width: 46rem; }
+.settings-page section { margin-top: 1.75rem; }
+.settings-page h2 { margin: 0 0 0.6rem; font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
+.settings-page h3 { margin: 1.25rem 0 0.5rem; font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
+.settings-page .tabs a { display: inline-flex; align-items: center; gap: 0.4rem; }
+.settings-page .small { font-size: 0.8125rem; }
+.settings-page .pre { white-space: pre-wrap; }
+.settings-page .list + .rows { margin-top: 0.75rem; }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.section-head a { font-size: 0.8125rem; color: var(--muted); }
+.section-head a:hover { color: var(--fg); }
+.dot { display: inline-block; flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--line); }
+.dot.is-logged_in { background: var(--open-fg); }
+.dot.is-logged_out, .dot.is-not_installed { background: var(--closed-fg); }
+.status-card, .guide {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  margin-bottom: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 0.875rem;
+}
+.status-card { align-items: center; }
+.status-card p { margin: 0.1rem 0 0; }
+.guide { flex-direction: column; gap: 0.5rem; }
+.guide ol { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.6rem; color: var(--muted); }
+.guide p { margin: 0; }
+.guide .copy-row { margin-top: 0.4rem; }
+.agent-line { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.status-card + .guide { margin-top: -0.4rem; }
+.inline-form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.inline-form input, .inline-form select { min-width: 12rem; }
+.worker-clis { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+.worker-clis span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.login-code { font-size: 1.15rem; letter-spacing: 0.08em; color: var(--fg); user-select: all; }
+.plain-list { margin: 0 0 0.5rem; padding-left: 1.2rem; font-size: 0.875rem; }
+.guide pre { margin: 0; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 6px; background: var(--subtle); overflow-x: auto; }
+.worker-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.setup-output { margin-bottom: 0.75rem; font-size: 0.875rem; }
+.setup-output summary { cursor: pointer; color: var(--muted); }
+.setup-output pre { max-height: 24rem; margin: 0.4rem 0 0; padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-radius: 6px; background: var(--subtle); overflow: auto; white-space: pre-wrap; }
+.setup-propose { margin-top: 0.75rem; }
+.settings textarea.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.8125rem; line-height: 1.45; }
+.rows { margin: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font-size: 0.875rem; }
+.rows > div { display: flex; align-items: baseline; justify-content: space-between; gap: 1.5rem; padding: 0.5rem 0.9rem; }
+.rows > div + div { border-top: 1px solid var(--line); }
+.rows dt { flex: none; color: var(--muted); }
+.rows dd { margin: 0; min-width: 0; text-align: right; overflow-wrap: anywhere; }
+.rows + .small, .table + .small { margin: 0.5rem 0 0; }
+.table { width: 100%; border-collapse: collapse; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font-size: 0.875rem; }
+.table th, .table td { padding: 0.5rem 0.9rem; text-align: left; border-top: 1px solid var(--line); }
+.table thead th { border-top: 0; color: var(--muted); font-weight: 600; font-size: 0.8125rem; }
+.code.wrap { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; border: 0; border-radius: 0; }
+.settings-page .branch-group + .branch-group { margin-top: 0.5rem; }
+
+.section-actions { display: inline-flex; align-items: center; gap: 0.75rem; font-size: 0.8125rem; }
+.section-actions form { margin: 0; }
+.button.small { padding: 0.2rem 0.6rem; font-size: 0.8125rem; }
+.section-head h2 { margin-bottom: 0.6rem; }
+
+.status-update { margin-left: auto; flex: none; font-size: 0.8125rem; }
+.status-update form { margin: 0; }
+.up-to-date { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--open-fg); font-weight: 600; }
+
+
+/* コミットメッセージの2行目以降。閉じた状態で始まる。 */
+.commit-message { margin: 0 0 1rem; }
+.commit-message > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 600;
+  list-style: none;
+}
+.commit-message > summary::-webkit-details-marker { display: none; }
+.commit-message > summary::before { content: "▸"; color: var(--muted); font-size: 0.75rem; }
+.commit-message[open] > summary::before { content: "▾"; }
+.commit-message > summary:hover { background: var(--subtle); }
+.commit-message > .message { margin: 0.5rem 0 0; }
+
+/* review の画面: 見出しとタブは、どのタブでも同じ幅・同じ位置に置く（切り替えても動かない）。
+   差分のように横に長いものだけが、その下で幅を使い切る。 */
+.review-body { max-width: 68rem; }
+.status-text .branch { margin: 0 0.1rem; }
+.review-head .status-line { margin-bottom: 0.9rem; }
+/* タブは、スクロールしても上に残す。 */
+.review-tabs {
+  position: sticky;
+  top: var(--stuck);
+  z-index: 15;
+  margin: 0 -1.5rem 1.25rem;
+  padding: 0 1.5rem;
+  background: var(--bg);
+}
+.review-tabs .tabs { align-items: center; margin: 0; }
+.review-tabs .tabs .count { margin-left: 0.4rem; }
+.review-tabs .diffstat { margin-left: auto; font-size: 0.8125rem; }
+/* タイトルが画面の外へ出たら、タブの上に状態とタイトルを小さく出す（JavaScript が動くときだけ）。 */
+.review-stuck { display: none; align-items: center; gap: 0.6rem; padding: 0.45rem 0 0.1rem; min-width: 0; font-size: 0.875rem; }
+.review-tabs.is-stuck .review-stuck { display: flex; }
+.review-tabs.is-stuck { box-shadow: 0 1px 0 var(--line); }
+.review-stuck-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 固定したタブの分だけ、下にあるものの止まる位置を下げる。 */
+main.review .file-tree { top: calc(var(--stuck) + 4.75rem); max-height: calc(100vh - var(--stuck) - 5.75rem); }
+main.review .tree-handle { top: calc(var(--stuck) + 4.75rem); height: calc(100vh - var(--stuck) - 5.75rem); }
+html:has(main.review) { scroll-padding-top: calc(var(--stuck) + 5rem); }
+
+/* review の中でコミットを1つ見るときの、見出しの帯。
+   上の段（位置と前後のボタン）は、下の説明の長さに関わらず、いつも同じ場所に出す。 */
+.commit-bar {
+  margin-bottom: 0.75rem;
+  padding: 0.6rem 1rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+}
+.commit-bar-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2rem; }
+.commit-bar-top .actions { flex: none; flex-wrap: nowrap; }
+.commit-bar-top p { margin: 0; font-size: 0.8125rem; }
+.commit-bar-main { min-width: 0; }
+.commit-bar-main p { margin: 0; font-size: 0.8125rem; }
+.commit-bar-title { margin: 0.15rem 0; font-size: 1.05rem; font-weight: 600; }
+
+/* New review: GitHub の Pull request から作る欄。 */
+.import-box { margin-bottom: 0.5rem; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.import-box .copy-row { display: flex; gap: 0.5rem; margin-top: 0.35rem; }
+.import-box .copy-row input { flex: 1; min-width: 0; }
+.or-divider { margin: 1rem 0; font-size: 0.8125rem; }
+
+/* コミットごとのレビューの進み具合 */
+
+/* コミットの画面の、変更の下に置くスレッド。 */
+.commit-thread-section { max-width: 68rem; margin-top: 2rem; }
+.commit-thread-section h2 { margin: 0 0 0.6rem; font-size: 1rem; }
+
+/* 行のどこを押しても、件名のリンク先へ行く一覧の行（review のコミットの一覧）。 */
+.row-link { position: relative; }
+.row-link:hover { background: var(--subtle); }
+.row-link a.subject::after { content: ""; position: absolute; inset: 0; }
+.row-link a.subject:focus-visible { outline: none; }
+.row-link:has(a.subject:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* コミットのレビューの進み具合 */
+.review-state { display: inline-block; margin-left: 0.4rem; padding: 0.05rem 0.5rem; border-radius: 999px; background: var(--subtle); color: var(--muted); font-size: 0.75rem; font-weight: 600; vertical-align: middle; }
+.review-state.is-reviewing { background: var(--hue3-bg); color: var(--hue3-fg); }
+.review-state.is-reviewed { background: var(--open-bg); color: var(--open-fg); }
+.review-row { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+.review-mark { flex: none; width: 0.75rem; height: 0.75rem; border: 2px solid var(--line-strong); border-radius: 50%; }
+.review-mark.is-reviewing { border-color: var(--hue3-fg); background: var(--hue3-bg); }
+.review-mark.is-reviewed { border-color: var(--open-fg); background: var(--open-fg); }
+.review-progress { margin-bottom: 0.75rem; }
+.review-progress p { margin: 0.35rem 0 0; }
+.review-progress-bar { display: flex; height: 0.4rem; border-radius: 999px; background: var(--line); overflow: hidden; }
+.review-progress-bar .is-reviewed { background: var(--open-fg); }
+.review-progress-bar .is-reviewing { background: var(--hue3-fg); opacity: 0.7; }
+
+/* コミットの件名の横の状態。押すと、状態を選ぶプルダウンが開く。 */
+.commit-bar-heading { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin: 0.15rem 0; }
+.commit-bar-heading .commit-bar-title { margin: 0; }
+.commit-bar-heading .review-state { margin-left: 0; }
+.review-state-menu > summary { cursor: pointer; user-select: none; }
+.review-state-menu > summary::after { color: inherit; opacity: 0.7; }
+.review-state-menu > summary:hover { filter: brightness(1.1); }
+.review-state-options { min-width: 11rem; padding: 0.3rem; }
+.review-state-options button {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.review-state-options button:hover { background: var(--subtle); }
+.review-state-options button.is-on { font-weight: 600; }
+.review-state-options button.is-on::after { content: "✓"; margin-left: auto; color: var(--muted); }
+
+/* ---- 切り替えスイッチと確認ダイアログ ---- */
+.switch {
+  flex: none;
+  position: relative;
+  width: 2.75rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--subtle);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.switch-knob {
+  position: absolute;
+  top: 50%;
+  left: 0.15rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: var(--muted);
+  transform: translateY(-50%);
+  transition: left 0.15s, background 0.15s;
+}
+.switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
+.switch[aria-checked="true"] .switch-knob { left: calc(100% - 1.25rem); background: var(--on-accent); }
+.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .switch, .switch-knob { transition: none; } }
+
+.dialog {
+  width: min(32rem, calc(100vw - 2rem));
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--fg);
+}
+.dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+.dialog h2 { margin: 0 0 0.75rem; font-size: 1.125rem; }
+.dialog p { margin: 0 0 0.75rem; }
+.dialog label { display: block; margin-top: 1rem; font-weight: 600; }
+.dialog label input { display: block; width: 100%; margin-top: 0.4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--fg); font: inherit; font-weight: 400; }
+.dialog label code { font-weight: 600; }
+.dialog .actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.25rem; }
+
+/* ---- 印刷用のページ（コメントを PDF にする） ---- */
+:root.print-doc { color-scheme: light; }
+.print-doc body { background: var(--subtle); }
+.print-bar {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+  padding: 0.6rem 1.5rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 0.875rem; color: var(--muted);
+}
+.print-bar-actions { display: inline-flex; gap: 0.5rem; }
+main.print-sheet {
+  max-width: 50rem;
+  margin: 1.5rem auto;
+  padding: 2.5rem 3rem 3rem;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.print-head { margin-bottom: 1.5rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--line-strong); }
+.print-head p { margin: 0; }
+.print-place { font-weight: 600; overflow-wrap: anywhere; }
+.print-credit { margin-top: 0.2rem; color: var(--muted); font-size: 0.875rem; }
+@page { margin: 16mm 15mm; }
+@media print {
+  .print-bar { display: none; }
+  .print-doc body { background: #fff; }
+  main.print-sheet { max-width: none; margin: 0; padding: 0; border: 0; }
+  /* コードや表の下地の色は、印刷の設定で背景を切っていても出す。 */
+  .print-sheet { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* 紙では横に流せないので、長い行は折り返す。 */
+  .print-sheet .markdown pre { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
+  .print-sheet .markdown table { display: table; overflow: visible; }
+  .print-sheet .markdown img, .print-sheet .markdown tr, .print-sheet .markdown blockquote { break-inside: avoid; }
+  .print-sheet .markdown .diagram { break-inside: avoid; }
+  .print-sheet .markdown .diagram-source { display: none; }
+  .print-sheet .markdown h1, .print-sheet .markdown h2, .print-sheet .markdown h3, .print-sheet .markdown h4 { break-after: avoid; }
+  .print-sheet .markdown a { color: inherit; text-decoration: underline; }
+}
+
+/* ---- グループの issue: リポジトリごとのブランチ ---- */
+.form fieldset.targets { display: grid; gap: 0.5rem; margin: 0; padding: 0.75rem 0.9rem 0.9rem; border: 1px solid var(--line); border-radius: 6px; }
+.form fieldset.targets legend { padding: 0 0.3rem; font-weight: 600; font-size: 0.875rem; }
+.form fieldset.targets small { color: var(--muted); font-weight: 400; line-height: 1.45; }
+.form .target-row { display: grid; grid-template-columns: minmax(8rem, 1fr) minmax(12rem, 22rem); align-items: center; gap: 0.75rem; font-weight: 400; }
+.form .target-row .mono { overflow-wrap: anywhere; }
+@media (max-width: 48rem) { .form .target-row { grid-template-columns: 1fr; gap: 0.3rem; } }

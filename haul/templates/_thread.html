@@ -1,0 +1,53 @@
+<details class="thread panel{% if thread.resolved %} resolved{% endif %}" id="thread-{{ thread.id }}"{% if !thread.resolved %} open{% endif %}>
+  <summary class="panel-head">
+    <span><strong>{{ thread.starter }}</strong> started a thread{% if !thread.range.is_empty() %} on {{ thread.range }}{% endif %} <span class="muted">· {{ thread.started }}{% if thread.replies > 0 %} · {{ thread.replies }} repl{% if thread.replies == 1 %}y{% else %}ies{% endif %}{% endif %}</span></span>
+    {% if thread.resolved %}<span class="tag resolved-tag right"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#check"/></svg>Resolved {{ thread.resolved_when }}</span>{% endif %}
+  </summary>
+  {% if let Some(location) = thread.location %}
+  <div class="thread-loc">
+    <a class="mono" href="{{ location.href }}">{{ location.label }}</a>
+    <pre class="context">{% for line in location.lines %}<span class="{{ line.class }}">{{ line.text }}</span>
+{% endfor %}</pre>
+  </div>
+  {% endif %}
+  {% for note in thread.notes %}
+  <article class="note{% if !loop.first %} reply-note{% endif %}" id="note-{{ note.id }}">
+    <header>
+      <strong>{{ note.author }}</strong>
+      <span class="muted">{{ note.when }}{% if note.edited %} · edited{% endif %}</span>
+      <span class="right note-actions"><details class="menu end note-menu"><summary title="More actions" aria-label="More actions"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#more"/></svg></summary><ul><li><a href="#note-{{ note.id }}" data-copy-link>Copy link</a></li>{% if let Some(pdf) = note.pdf_href %}<li><a href="{{ pdf }}" target="_blank" rel="noopener" title="Open this comment alone, ready to print or save as a PDF">PDF</a></li>{% endif %}<li><a href="{{ note.edit_href }}">Edit</a></li><li><a class="danger" href="{{ note.delete_href }}">Delete</a></li></ul></details></span>
+    </header>
+    <div class="markdown" data-tasks="{{ note.tasks_href }}">{{ note.html|safe }}</div>
+    {% if !note.jobs.is_empty() %}
+    <div class="agent-jobs">{% for job in note.jobs %}<span class="tag job is-{{ job.state }}" title="Request to {{ job.display_name }}"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#agent"/></svg>{{ job.display_name }}{% if job.all_threads %} · all threads{% endif %}{% if job.all_branches %} · all branches{% endif %}: {{ job.state }}</span>{% if job.state == "error" %}<form method="post" action="{{ thread.base }}/jobs/{{ job.id }}/retry" class="job-retry"><input type="hidden" name="return_to" value="{{ thread.return_to }}"><button type="submit" title="Run this request again" aria-label="Run this request again"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#retry"/></svg></button></form>{% endif %}{% if !job.error.is_empty() %}<span class="job-error">{{ job.error }}</span>{% endif %}{% if !job.waiting.is_empty() %}<span class="job-error">{{ job.waiting }}</span>{% endif %}{% endfor %}</div>
+    {% endif %}
+  </article>
+  {% endfor %}
+  <footer class="thread-foot">
+    {% if lock_notice.is_empty() %}
+    <form method="post" action="{{ thread.base }}/reply" class="reply">
+      <input type="hidden" name="return_to" value="{{ thread.return_to }}">
+      <textarea name="body" rows="1" required placeholder="Reply…" aria-label="Reply" data-markdown="lazy"></textarea>
+      {% if thread.base.contains("/-/issues/") %}
+      <div class="ask-options">
+        <label class="ask-all" title="An agent mentioned in this reply is given every other thread of this issue too, not only this one."><input type="checkbox" name="all_threads" value="1"> Give the agent all threads of this issue</label>
+        <label class="ask-all" title="An agent mentioned in this reply may read the other branches of the repository too, not only the branch of this issue."><input type="checkbox" name="all_branches" value="1"> Let the agent read all branches</label>
+      </div>
+      {% endif %}
+      <button class="button primary" type="submit">Reply</button>
+    </form>
+    {% else %}
+    <span class="reply muted">Replies are closed.</span>
+    {% endif %}
+    <form method="post" action="{{ thread.base }}/resolve">
+      <input type="hidden" name="return_to" value="{{ thread.return_to }}">
+      {% if thread.resolved %}
+      <input type="hidden" name="resolved" value="0">
+      <button class="button" type="submit">Unresolve thread</button>
+      {% else %}
+      <input type="hidden" name="resolved" value="1">
+      <button class="button" type="submit">Resolve thread</button>
+      {% endif %}
+    </form>
+  </footer>
+</details>

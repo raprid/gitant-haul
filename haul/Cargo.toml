@@ -1,0 +1,25 @@
+[package]
+name = "gitant"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[dependencies]
+gitant-protocol = { path = "../protocol" }
+getrandom = "0.3"
+askama = "0.16.1"
+axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio", "query", "form", "json"] }
+clap = { version = "4.6.10", features = ["derive", "env"] }
+clap_complete = "4.6.12"
+http-body-util = "0.1.5"
+libc = "0.2.191"
+percent-encoding = "2.3.2"
+pulldown-cmark = { version = "0.13.6", default-features = false, features = ["html"] }
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tokio = { version = "1.54.1", features = ["rt", "net", "macros", "signal", "process", "io-util", "sync", "time"] }
+tokio-util = { version = "0.7.20", features = ["io"] }
+toml = "1.2.3"
+ureq = { version = "3.5.2", default-features = false }

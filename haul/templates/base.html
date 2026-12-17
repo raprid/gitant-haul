@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}gitant{% endblock %}</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/-/assets/logo.svg" type="image/svg+xml">
+<link rel="icon" href="/-/assets/logo-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="/-/assets/style.css">
+<script src="/-/assets/boot.js"></script>
+<script src="/-/assets/app.js" defer></script>
+{% block head %}{% endblock %}
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="/-/assets/logo-dark.svg">
+      <img src="/-/assets/logo.svg" alt="" width="26" height="26">
+    </picture>gitant
+  </a>
+  <form class="topsearch" method="get" action="/-/search" role="search">
+    <input type="search" name="q" placeholder="Search" aria-label="Search">
+  </form>
+  <a class="topbar-link" href="/-/settings" title="Settings" aria-label="Settings"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#settings"/></svg></a>
+</header>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="sidebar-body">
+    {% block sidebar %}{% let nav = "" %}{% include "_global_nav.html" %}{% endblock %}
+    </div>
+    <button class="sidebar-toggle" type="button" data-sidebar-toggle aria-expanded="true" hidden><span class="chevron" aria-hidden="true"></span><span class="sidebar-toggle-label">Collapse sidebar</span></button>
+  </aside>
+  <div class="page">
+    <div class="crumbbar">
+      {% block crumbs %}<nav class="crumbs"><a href="/">Groups</a></nav>{% endblock %}
+    </div>
+    <main class="{% block main_class %}{% endblock %}">
+{% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+</body>
+</html>

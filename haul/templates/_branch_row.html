@@ -1,0 +1,25 @@
+<li class="commit-row">
+  <div>
+    <a class="mono" href="{{ row.href }}">{{ row.label }}</a>{% if row.is_default %} <span class="tag">default</span>{% endif %}{% if !row.versus_origin.is_empty() %} <span class="tag">{{ row.versus_origin }}</span>{% endif %}
+    <p>{{ row.info.subject }} · {{ row.info.when }}</p>
+  </div>
+  {% if showing_origin %}
+  <div class="actions">
+  {% if row.can_track %}
+  <form method="post" action="/{{ repo.full_path }}/-/track">
+    <input type="hidden" name="branch" value="{{ row.label }}">
+    <button class="button" type="submit" title="Create the local branch {{ row.label }} from origin/{{ row.label }}">Create local branch</button>
+  </form>
+  {% else %}
+  <span class="muted">has a local branch</span>
+  {% endif %}
+  </div>
+  {% else %}
+  {% if !repo.upstream_url.is_empty() %}
+  <form method="post" action="/{{ repo.full_path }}/-/pull">
+    <input type="hidden" name="branch" value="{{ row.label }}">
+    <button class="button" type="submit" title="Fetch {{ row.label }} from the upstream and fast-forward this branch to it">Pull</button>
+  </form>
+  {% endif %}
+  {% endif %}
+</li>

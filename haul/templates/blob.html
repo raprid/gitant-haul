@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}{{ repo.full_path }} · gitant{% endblock %}
+
+{% block sidebar %}{% include "_repo_nav.html" %}{% endblock %}
+{% block crumbs %}{% include "_crumbs.html" %}{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <span class="button mono static"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#branch"/></svg>{{ rev }}</span>
+  {% include "_filepath.html" %}
+</div>
+
+<div class="panel">
+  <div class="panel-head file-head">
+    <svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#file"/></svg>
+    {% if let Some(file) = path_crumbs.last() %}<strong class="mono">{{ file.label }}</strong>{% endif %}
+    <span class="muted">{{ size }}{% if let Some(lines) = lines %} · {{ lines.len() }} lines{% endif %}</span>
+    <a class="button small right" href="{{ raw_href }}">Raw</a>
+  </div>
+  {% if let Some(lines) = lines %}
+  <pre class="blob">{% for line in lines %}<span class="line" id="L{{ loop.index }}">{{ line }}</span>
+{% endfor %}</pre>
+  {% else if is_image %}
+  <div class="pad center"><img src="{{ raw_href }}" alt=""></div>
+  {% else if let Some(notice) = notice %}
+  <p class="empty pad">{{ notice }} <a href="{{ raw_href }}">Open raw</a></p>
+  {% endif %}
+</div>
+{% endblock %}

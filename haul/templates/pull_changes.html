@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}Changes · !{{ head.pull.number }} · {{ repo.full_path }} · gitant{% endblock %}
+
+{% block sidebar %}{% include "_repo_nav.html" %}{% endblock %}
+{% block crumbs %}{% include "_crumbs.html" %}{% endblock %}
+
+{% block main_class %}review{% endblock %}
+
+{% block content %}
+{% include "_pull_head.html" %}
+
+{% if hidden %}
+<section class="panel pad">
+  <p><strong>The Changes tab is hidden.</strong> It puts the whole diff on one page, which takes a lot of memory for a large review.</p>
+  <p>Read this review commit by commit under <a href="{{ head.base }}/commits">Commits</a>.{% if let Some(href) = compare_href %} The whole diff is also on <a href="{{ href }}" rel="noreferrer">GitHub</a>.{% endif %}</p>
+  <p class="muted">To bring the tab back, go to <a href="/-/settings?tab=display">Settings → Display</a>.</p>
+</section>
+{% else if missing %}
+<p class="empty">The source or target branch no longer exists, so the changes cannot be shown.</p>
+{% else %}
+{% if !lock_notice.is_empty() %}<p class="notice">{{ lock_notice }}</p>{% endif %}
+{% if outdated > 0 %}
+<p class="notice">{{ outdated }} thread{% if outdated != 1 %}s{% endif %} on lines that have since changed {% if outdated != 1 %}are{% else %}is{% endif %} shown in <a href="{{ head.base }}">Overview</a>.</p>
+{% endif %}
+{% include "_changes.html" %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,89 @@
+<div class="review-head">
+<div class="heading">
+  <h1 id="review-title">{{ head.pull.title }} <span class="muted number">!{{ head.pull.number }}</span></h1>
+  <div class="head-side">
+  <div class="split-button">
+    <button class="button vscode" type="button" data-confirm-dialog="open-in-editor" data-editor-mode="vscode" title="Show the command that opens {{ head.pull.source }} in VS Code, inside the worker's container"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#code"/></svg>Open in VS Code</button>
+    <details class="menu end editor-menu">
+      <summary class="button vscode" title="More ways to open {{ head.pull.source }} in the worker's container" aria-label="More ways to open this branch"></summary>
+      <div class="menu-body">
+        <button type="button" data-confirm-dialog="open-in-editor" data-editor-mode="vscode"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#code"/></svg>Open in VS Code</button>
+        <button type="button" data-confirm-dialog="open-in-editor" data-editor-mode="terminal"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#terminal"/></svg>Open a terminal</button>
+      </div>
+    </details>
+  </div>
+  <div class="actions">
+    <a class="button" href="{{ head.base }}/edit">Edit</a>
+    {% if head.state_class == "open" %}
+    <form method="post" action="{{ head.base }}/state">
+      <input type="hidden" name="state" value="closed">
+      <button class="button" type="submit">Close</button>
+    </form>
+    {% else if head.state_class == "closed" %}
+    <form method="post" action="{{ head.base }}/state">
+      <input type="hidden" name="state" value="open">
+      <button class="button" type="submit">Reopen</button>
+    </form>
+    {% endif %}
+  </div>
+  </div>
+</div>
+<dialog id="open-in-editor" class="dialog editor-dialog" aria-labelledby="open-in-editor-title" data-mode="vscode">
+  <h2 id="open-in-editor-title"><span class="for-vscode">Open in VS Code</span><span class="for-terminal">Open a terminal</span></h2>
+  <div id="editor-box"{% if head.editor.progress == "running" %} data-refresh-while-running{% endif %}>
+  {% if !head.editor.unavailable.is_empty() %}
+    <p>{{ head.editor.unavailable }}</p>
+  {% else %}
+    <p class="for-vscode">Run this in a terminal to read <span class="mono branch">{{ head.pull.source }}</span> in the worker's container. VS Code needs the <strong>Dev Containers</strong> extension.</p>
+    <div class="copy-row for-vscode">
+      <input id="editor-command" class="mono" value="{{ head.editor.command }}" readonly aria-label="Command to open VS Code">
+      <button class="button" type="button" data-copy="editor-command" title="Copy command" aria-label="Copy command" hidden><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#copy"/></svg></button>
+    </div>
+    <p class="for-terminal">Run this in a terminal to open a shell in the worker's container, in the worktree of <span class="mono branch">{{ head.pull.source }}</span>.</p>
+    <div class="copy-row for-terminal">
+      <input id="terminal-command" class="mono" value="{{ head.editor.terminal }}" readonly aria-label="Command to open a shell in the worktree">
+      <button class="button" type="button" data-copy="terminal-command" title="Copy command" aria-label="Copy command" hidden><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#copy"/></svg></button>
+    </div>
+    <p class="muted small">The worktree is the one agents read, so it is for reading: changes made in it can be lost when an agent works on this review.</p>
+    {% if head.editor.progress == "running" %}
+    <p class="muted" role="status">Preparing the worktree in the worker… The first time on a repository takes a while.</p>
+    {% else %}
+    {% if head.editor.progress == "error" %}<p class="error">The worktree could not be prepared. {{ head.editor.error }}</p>{% endif %}
+    <form method="post" action="{{ head.editor.action }}" class="editor-prepare">
+      <button class="button" type="submit" title="Create the worktree if the worker does not have it, and bring in new commits if it does">Prepare worktree</button>
+      {% if head.editor.progress == "done" %}<span class="muted small" role="status">The worktree is ready.</span>{% else %}<span class="muted small">If the folder is not there yet, or to bring in new commits.</span>{% endif %}
+    </form>
+    {% endif %}
+  {% endif %}
+  </div>
+  <div class="actions">
+    <button class="button" type="button" data-dialog-close>Close</button>
+  </div>
+</dialog>
+<p class="status-line">
+  <span class="state {{ head.state_class }}">{{ head.pull.state.label() }}</span>
+  <span class="status-text">
+    <strong>{{ head.author }}</strong> {{ head.verb }}
+    {% if let Some(count) = head.commit_count %}{{ count }} commit{% if *count != 1 %}s{% endif %}{% else %}commits{% endif %}
+    {% if head.review_only %}of <span class="mono branch">{{ head.pull.source }}</span> against <span class="mono branch">{{ head.pull.target }}</span>
+    {% else %}into <span class="mono branch">{{ head.pull.target }}</span> from <span class="mono branch">{{ head.pull.source }}</span>{% endif %}
+    <span class="muted">· opened {{ head.opened }}</span>
+  </span>
+  {% if head.unresolved > 0 %}{% if let Some(first) = head.first_unresolved %}<a class="tag attention" href="{{ head.base }}#thread-{{ first }}">{{ head.unresolved }} unresolved thread{% if head.unresolved != 1 %}s{% endif %}</a>{% endif %}{% endif %}
+</p>
+</div>
+<div class="review-tabs" data-sticky-title="review-title">
+  <div class="review-stuck" aria-hidden="true">
+    <span class="state {{ head.state_class }}">{{ head.pull.state.label() }}</span>
+    <strong class="review-stuck-title">{{ head.pull.title }}</strong>
+    <span class="muted">!{{ head.pull.number }}</span>
+  </div>
+  <nav class="tabs subtabs" aria-label="Review sections">
+    <a href="{{ head.base }}"{% if head.sub == "overview" %} class="active"{% endif %}>Conversation<span class="count">{{ head.thread_count }}</span></a>
+    <a href="{{ head.base }}/commits"{% if head.sub == "commits" %} class="active"{% endif %}>Commits{% if let Some(count) = head.commit_count %}<span class="count">{% if head.commit_done > 0 %}{{ head.commit_done }}/{% endif %}{{ count }}</span>{% endif %}</a>
+    {% if head.show_changes %}<a href="{{ head.base }}/changes"{% if head.sub == "changes" %} class="active"{% endif %}>Changes{% if let Some(count) = head.file_count %}<span class="count">{{ count }}</span>{% endif %}</a>{% endif %}
+    {% if let Some(additions) = head.additions %}{% if let Some(deletions) = head.deletions %}
+    <span class="diffstat mono" title="Lines added and removed by this review"><span class="plus">+{{ additions }}</span> <span class="minus">−{{ deletions }}</span></span>
+    {% endif %}{% endif %}
+  </nav>
+</div>

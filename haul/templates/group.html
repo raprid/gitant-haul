@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}{{ group.full_path }} · gitant{% endblock %}
+
+{% block sidebar %}{% let nav = "overview" %}{% include "_group_nav.html" %}{% endblock %}
+{% block crumbs %}{% include "_crumbs.html" %}{% endblock %}
+
+{% block content %}
+<div class="heading">
+  <h1>{{ group.name }}</h1>
+  <details class="menu end">
+    <summary class="button primary">New</summary>
+    <ul>
+      <li><a href="/-/groups/new?parent={{ group.full_path }}">New subgroup</a></li>
+      <li><a href="/-/repos/new?group={{ group.full_path }}">New repository</a></li>
+    </ul>
+  </details>
+</div>
+{% if !group.description.is_empty() %}<p class="lead">{{ group.description }}</p>{% endif %}
+
+{% if subgroups.is_empty() && repos.is_empty() %}
+<div class="empty-state">
+  <svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#repo"/></svg>
+  <h2>This group is empty</h2>
+  <p>Add a repository, or a subgroup to organise several.</p>
+  <a class="button primary" href="/-/repos/new?group={{ group.full_path }}">New repository</a>
+</div>
+{% else %}
+<ul class="list">
+  {% for sub in subgroups %}
+  <li class="row">
+    <svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#group"/></svg>
+    <span class="avatar hue{{ sub.hue() }}" aria-hidden="true">{{ sub.initial() }}</span>
+    <div class="row-main">
+      <a class="subject" href="/{{ sub.path }}">{{ sub.name }}</a>
+      {% if !sub.description.is_empty() %}<p>{{ sub.description }}</p>{% endif %}
+    </div>
+    <div class="row-stats">
+      <span title="Subgroups"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#group"/></svg>{{ sub.subgroup_count }}</span>
+      <span title="Repositories"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#repo"/></svg>{{ sub.repo_count }}</span>
+    </div>
+  </li>
+  {% endfor %}
+  {% for row in repos %}
+  <li class="row">
+    <svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#repo"/></svg>
+    <span class="avatar hue{{ row.repo.hue() }}" aria-hidden="true">{{ row.repo.initial() }}</span>
+    <div class="row-main">
+      <a class="subject" href="/{{ row.repo.path }}">{{ row.repo.name }}</a>
+      {% if !row.repo.description.is_empty() %}<p>{{ row.repo.description }}</p>{% endif %}
+    </div>
+    <div class="row-stats">
+      <span title="Open issues"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#issue"/></svg>{{ row.repo.open_issues }}</span>
+      <span title="Open reviews"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#pull"/></svg>{{ row.repo.open_pulls }}</span>
+      {% if let Some(updated) = row.updated %}<span class="when">Updated {{ updated }}</span>{% else %}<span class="when">Empty</span>{% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

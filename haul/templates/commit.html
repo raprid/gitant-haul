@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}{{ commit.subject }} · {{ repo.full_path }} · gitant{% endblock %}
+
+{% block sidebar %}{% include "_repo_nav.html" %}{% endblock %}
+{% block crumbs %}{% include "_crumbs.html" %}{% endblock %}
+
+{% block main_class %}wide{% endblock %}
+
+{% block content %}
+<div class="heading">
+  <h1>{{ commit.subject }}</h1>
+  <a class="button" href="{{ browse_href }}">Browse files</a>
+</div>
+{% if !commit.body.is_empty() %}
+<details class="commit-message">
+  <summary>Message <span class="muted">· {{ body_lines }} line{% if body_lines != 1 %}s{% endif %}</span></summary>
+  <pre class="message">{{ commit.body }}</pre>
+</details>
+{% endif %}
+<dl class="meta">
+  <dt>Author</dt><dd>{{ commit.author }} <span class="muted">&lt;{{ commit.email }}&gt;</span></dd>
+  <dt>Date</dt><dd>{{ commit.date }}</dd>
+  <dt>Commit</dt><dd class="mono">{{ commit.sha }}</dd>
+  {% if !parents.is_empty() %}
+  <dt>{% if parents.len() > 1 %}Parents{% else %}Parent{% endif %}</dt>
+  <dd>{% for parent in parents %}<a class="mono" href="{{ parent.href }}">{{ parent.label }}</a> {% endfor %}</dd>
+  {% endif %}
+</dl>
+
+{% include "_changes.html" %}
+{% endblock %}

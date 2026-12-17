@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}{{ repo.full_path }} · gitant{% endblock %}
+
+{% block sidebar %}{% include "_repo_nav.html" %}{% endblock %}
+{% block crumbs %}{% include "_crumbs.html" %}{% endblock %}
+
+{% block content %}
+{% if is_root %}
+<div class="heading repo-head">
+  <div class="place-title">
+    <span class="avatar large hue{{ repo.hue() }}" aria-hidden="true">{{ repo.initial() }}</span>
+    <div>
+      <h1>{{ repo.slug }}</h1>
+      {% if !repo.description.is_empty() %}<p class="muted">{{ repo.description }}</p>{% endif %}
+    </div>
+  </div>
+  <div class="actions">
+    {% if !repo.upstream_url.is_empty() %}
+    <form method="post" action="/{{ repo.full_path }}/-/sync">
+      <button class="button" type="submit" title="Fetch branches and tags from {{ repo.upstream_url }}">Fetch</button>
+    </form>
+    {% endif %}
+  <details class="menu end">
+    <summary class="button primary">Clone</summary>
+    <div class="menu-body clone-box">
+      <label for="clone-url">Clone with HTTP</label>
+      <div class="copy-row">
+        <input id="clone-url" class="mono" value="{{ clone_url }}" readonly>
+        <button class="button" type="button" data-copy="clone-url" title="Copy URL" aria-label="Copy URL" hidden><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#copy"/></svg></button>
+      </div>
+      <h3 class="clone-heading">On this computer</h3>
+      {% for place in disk_paths %}
+      <label for="{{ place.id }}">{{ place.label }}</label>
+      <div class="copy-row">
+        <input id="{{ place.id }}" class="mono" value="{{ place.path }}" readonly>
+        <button class="button" type="button" data-copy="{{ place.id }}" title="Copy path" aria-label="Copy path" hidden><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#copy"/></svg></button>
+      </div>
+      <p class="clone-hint">{{ place.hint }}</p>
+      {% endfor %}
+    </div>
+  </details>
+  </div>
+</div>
+{% include "_flash.html" %}
+{% if let Some(stats) = stats %}
+<p class="stats">
+  <a href="{{ stats.commits_href }}"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#commit"/></svg><strong>{{ stats.commits }}</strong> commit{% if stats.commits != 1 %}s{% endif %}</a>
+  <a href="{{ stats.branches_href }}"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#branch"/></svg><strong>{{ stats.branches }}</strong> branch{% if stats.branches != 1 %}es{% endif %}</a>
+  <a href="{{ stats.branches_href }}"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#tag"/></svg><strong>{{ stats.tags }}</strong> tag{% if stats.tags != 1 %}s{% endif %}</a>
+</p>
+{% endif %}
+{% endif %}
+
+<div class="toolbar">
+  <details class="menu">
+    <summary class="button mono"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#branch"/></svg>{{ rev }}</summary>
+    <div class="menu-body">
+      {% if !branch_links.is_empty() %}
+      <p class="menu-title">Branches</p>
+      <ul>{% for item in branch_links %}<li><a class="mono" href="{{ item.href }}">{{ item.label }}</a></li>{% endfor %}</ul>
+      {% endif %}
+      {% if !tag_links.is_empty() %}
+      <p class="menu-title">Tags</p>
+      <ul>{% for item in tag_links %}<li><a class="mono" href="{{ item.href }}">{{ item.label }}</a></li>{% endfor %}</ul>
+      {% endif %}
+    </div>
+  </details>
+  {% include "_filepath.html" %}
+</div>
+
+<div class="panel">
+  {% if let Some(commit) = last %}
+  <div class="panel-head">
+    <span class="subject"><a href="{{ last_href }}">{{ commit.subject }}</a></span>
+    <span class="muted">{{ commit.author }} · {{ commit.when }}</span>
+    <a class="mono right" href="{{ last_href }}">{{ commit.short() }}</a>
+  </div>
+  {% endif %}
+  {% if entries.is_empty() %}
+  <p class="empty pad">This directory is empty.</p>
+  {% else %}
+  <table class="files">
+    {% for entry in entries %}
+    <tr>
+      <td class="name {{ entry.kind }}">
+        <svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#{{ entry.icon }}"/></svg>
+        {% if let Some(href) = entry.href %}<a href="{{ href }}">{{ entry.name }}</a>{% else %}{{ entry.name }} <span class="tag">submodule</span>{% endif %}
+      </td>
+      <td class="size muted">{{ entry.size }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+</div>
+
+{% if let Some(readme) = readme %}
+<div class="panel">
+  <div class="panel-head"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#file"/></svg><strong class="mono">{{ readme.name }}</strong></div>
+  <div class="markdown pad">{{ readme.html|safe }}</div>
+</div>
+{% endif %}
+{% endblock %}

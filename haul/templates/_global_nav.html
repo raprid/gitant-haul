@@ -1,0 +1,12 @@
+<nav class="sidenav" aria-label="Main">
+  <a href="/"{% if nav == "groups" %} class="active"{% endif %}><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#group"/></svg>Groups</a>
+  <a href="/-/search"{% if nav == "search" %} class="active"{% endif %}><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#search"/></svg>Search</a>
+  {# Settings は、下に項目を持つ。見出しを押すと General へ行き、右の矢印で開け閉めする。設定の画面では、開いておく。 #}
+  <details class="nav-group"{% if nav == "settings" || nav == "settings-workers" %} open{% endif %}>
+    <summary><a href="/-/settings"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#settings"/></svg>Settings</a><span class="nav-group-toggle" title="Show or hide the sections of Settings" aria-hidden="true"></span></summary>
+    <div class="nav-sub">
+      <a href="/-/settings"{% if nav == "settings" %} class="active"{% endif %}>General</a>
+      <a href="/-/settings/workers"{% if nav == "settings-workers" %} class="active"{% endif %}>Workers</a>
+    </div>
+  </details>
+</nav>

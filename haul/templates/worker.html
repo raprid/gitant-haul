@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block title %}{{ view.worker.name }} · Workers · gitant{% endblock %}
+{% block head %}{% if refresh %}<meta http-equiv="refresh" content="3">{% endif %}{% endblock %}
+
+{% block sidebar %}{% let nav = "settings-workers" %}{% include "_global_nav.html" %}{% endblock %}
+{% block crumbs %}<nav class="crumbs"><a href="/-/settings">Settings</a><span class="sep">/</span><a href="/-/settings/workers">Workers</a><span class="sep">/</span><a href="/-/settings/workers/{{ view.worker.id }}">{{ view.worker.name }}</a></nav>{% endblock %}
+
+{% block content %}
+<div class="settings-page">
+<h1>{{ view.worker.name }}{% if view.worker.is_default %} <span class="tag">default</span>{% endif %}</h1>
+<p class="lead">A worker that runs the agents of this gitant.</p>
+
+{% include "_flash.html" %}
+
+{% if let Some(token) = token %}
+<section>
+  <div class="guide">
+    <strong>Token of this worker</strong>
+    <p>It is shown only this once: gitant keeps a hash of it, not the token. Start the worker with it.</p>
+    <div class="copy-row">
+      <input id="worker-token" class="mono" value="{{ token }}" readonly>
+      <button class="button" type="button" data-copy="worker-token" title="Copy token" aria-label="Copy token" hidden><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#copy"/></svg></button>
+    </div>
+    <p>With Docker:</p>
+    <pre class="mono small">docker run -d --name gitant-worker-{{ view.worker.name }} \
+  -e GITANT_URL=http://host.docker.internal:{{ port }} \
+  -e GITANT_WORKER_TOKEN={{ token }} \
+  -v gitant-worker-{{ view.worker.name }}:/home/worker \
+  gitant-worker</pre>
+    <p>Without Docker, on this computer:</p>
+    <pre class="mono small">GITANT_URL=http://localhost:{{ port }} GITANT_WORKER_TOKEN={{ token }} gitant-worker serve</pre>
+    <p class="muted small">Once it is connected, come back to this page to log in to Claude Code, Codex and GitHub on it.</p>
+  </div>
+</section>
+{% endif %}
+
+<section>
+  <div class="section-head">
+    <h2>Connection</h2>
+    <form method="post" action="/-/settings/workers/{{ view.worker.id }}/check"><button class="button link small" type="submit" title="Ask the worker to look at its commands and logins again">Check again</button></form>
+  </div>
+  <div class="status-card">
+    <span class="dot{% if view.online %} is-logged_in{% else %} is-logged_out{% endif %}" aria-hidden="true"></span>
+    <div>
+      <strong>{% if view.online %}Connected{% else if view.worker.last_seen_at.is_some() %}Not connected{% else %}Never connected{% endif %}</strong>
+      <p class="muted">{% if view.online %}It is asking this server for work.{% else %}Requests for the repositories it handles stay queued until it connects. ({{ view.seen }}){% endif %}</p>
+    </div>
+  </div>
+  <dl class="rows">
+    <div><dt>Host</dt><dd>{% if let Some(hostname) = view.worker.hostname %}{{ hostname }}{% else %}—{% endif %}{% if let Some(os) = view.worker.os %} ({{ os }}){% endif %}</dd></div>
+    <div><dt>Version</dt><dd>{% if let Some(version) = view.worker.version %}{{ version }}{% else %}—{% endif %}</dd></div>
+    <div><dt>Jobs</dt><dd>{{ view.running }} running, up to {{ view.worker.jobs_limit }} at a time</dd></div>
+    {% if !view.home.is_empty() %}<div><dt>Works in</dt><dd class="mono">{{ view.home }}</dd></div>{% endif %}
+    <div><dt>Terminal</dt><dd>{% if view.terminal.is_empty() %}<span class="muted">{{ view.terminal_unavailable }}</span>{% else %}<button class="button" type="button" data-confirm-dialog="worker-terminal" title="Show the command that opens a shell in the worker's container"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#terminal"/></svg>Open a terminal</button>{% endif %}</dd></div>
+    {% if !view.checked.is_empty() %}<div><dt>Sandbox</dt><dd>{% if view.sandbox %}The agents' commands run in the sandbox of the operating system{% else %}Off: the container is the boundary{% endif %}</dd></div>{% endif %}
+  </dl>
+</section>
+
+{% if !view.terminal.is_empty() %}
+<dialog id="worker-terminal" class="dialog editor-dialog" aria-labelledby="worker-terminal-title">
+  <h2 id="worker-terminal-title">Open a terminal</h2>
+  <p>Run this in a terminal to open a shell in the container of <strong>{{ view.worker.name }}</strong>, as the user the agents run as. That user may use <code>sudo</code>, so you can install what is missing by hand.</p>
+  <div class="copy-row">
+    <input id="worker-terminal-command" class="mono" value="{{ view.terminal }}" readonly aria-label="Command to open a shell in the worker's container">
+    <button class="button" type="button" data-copy="worker-terminal-command" title="Copy command" aria-label="Copy command" hidden><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#copy"/></svg></button>
+  </div>
+  <p class="muted small">What you install under the home directory stays, since it is on the volume. System packages (<code>apt</code>) are gone when the container is replaced by a new one: put those in the setup script of the repository that needs them, in its settings, so that they are installed again.</p>
+  <div class="actions">
+    <button class="button" type="button" data-dialog-close>Close</button>
+  </div>
+</dialog>
+{% endif %}
+
+<section>
+  <h2>Agents and GitHub</h2>
+  {% if view.clis.is_empty() %}
+  <p class="muted">The worker has not reported yet. It does when it connects.</p>
+  {% else %}
+  <p class="muted small">Reported by the worker{% if !view.checked.is_empty() %} {{ view.checked }}{% endif %}. Logging in runs the command on the worker: you open the page it gives in your browser, and the login is kept by the command itself, on the worker. gitant never sees it.</p>
+  {% for cli in view.clis %}
+  <div class="status-card">
+    <span class="dot is-{{ cli.status.state }}" aria-hidden="true"></span>
+    <div>
+      <strong>{{ cli.status.title }}: {{ cli.title }}</strong>
+      <p class="muted">{% if cli.status.state == "logged_in" %}{% if let Some(account) = cli.status.account %}{{ account }}{% endif %}{% if let Some(method) = cli.status.method %}{% if cli.status.account.is_some() %} · {% endif %}{{ method }}{% endif %}{% if let Some(plan) = cli.status.plan %} · {{ plan }}{% endif %}{% else %}{{ cli.detail }}{% endif %}{% if let Some(version) = cli.status.version %} · {{ version }}{% endif %}</p>
+      {% if let Some(message) = cli.status.message %}<p class="muted small pre">{{ message }}</p>{% endif %}
+    </div>
+    <div class="status-update">
+      {% if cli.status.state == "not_installed" %}
+      {% else if cli.logging_in() %}
+      <form method="post" action="/-/settings/workers/{{ view.worker.id }}/cli/{{ cli.status.name }}/cancel"><button class="button" type="submit">Cancel</button></form>
+      {% else if cli.status.state == "logged_in" %}
+      <form method="post" action="/-/settings/workers/{{ view.worker.id }}/cli/{{ cli.status.name }}/logout"><button class="button" type="submit"{% if !view.online %} disabled{% endif %}>Log out</button></form>
+      {% else %}
+      <form method="post" action="/-/settings/workers/{{ view.worker.id }}/cli/{{ cli.status.name }}/login"><button class="button primary" type="submit"{% if !view.online %} disabled title="The worker is not connected"{% endif %}>Log in</button></form>
+      {% endif %}
+    </div>
+  </div>
+  {% if let Some(login) = cli.login %}
+  <div class="guide">
+    {% if login.state == "running" %}
+    <strong>Logging in to {{ cli.status.title }}</strong>
+    {% if let Some(url) = login.url %}
+    <ol>
+      <li>Open this page in your browser and approve: <a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ url }}</a></li>
+      {% if let Some(code) = login.code %}<li>Enter this code there: <strong class="mono login-code">{{ code }}</strong></li>{% endif %}
+      {% if login.wants_code %}
+      <li>If the page shows you a code, paste it here.
+        <form method="post" action="/-/settings/workers/{{ view.worker.id }}/cli/{{ cli.status.name }}/code" class="inline-form">
+          <input name="code" class="mono" autocomplete="off" aria-label="Code shown by the page" placeholder="Code">
+          <button class="button" type="submit">Send</button>
+        </form>
+      </li>
+      <li><a href="/-/settings/workers/{{ view.worker.id }}">Reload</a> when you are done.</li>
+      {% else %}
+      <li>This page reloads by itself until the login is finished.</li>
+      {% endif %}
+    </ol>
+    {% else %}
+    <p class="muted">Waiting for the command on the worker to give the page to open…</p>
+    {% endif %}
+    {% else %}
+    <strong>{% if login.state == "succeeded" %}Logged in{% else if login.state == "cancelled" %}Login cancelled{% else %}Login failed{% endif %}</strong>
+    {% if let Some(message) = login.message %}<p class="muted small pre">{{ message }}</p>{% endif %}
+    <form method="post" action="/-/settings/workers/{{ view.worker.id }}/cli/{{ cli.status.name }}/dismiss"><button class="button link small" type="submit">Dismiss</button></form>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% endfor %}
+  {% endif %}
+</section>
+
+<section>
+  <h2>Repositories</h2>
+  {% if repos.is_empty() %}
+  <p class="muted">No repository is handled by this worker.</p>
+  {% else %}
+  <p class="muted small">Requests in these repositories go to this worker, and to no other.{% if view.worker.is_default %} As the default worker, it takes every repository that does not choose another one.{% endif %}</p>
+  <ul class="plain-list">
+    {% for path in repos %}<li><a href="/{{ path }}">{{ path }}</a>{% if chosen_repos.contains(path) %} <span class="tag">chosen</span>{% endif %}</li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% if !chosen_groups.is_empty() %}
+  <p class="muted small">Chosen by the group{% if chosen_groups.len() > 1 %}s{% endif %} {% for path in chosen_groups %}<a href="/{{ path }}">{{ path }}</a>{% if !loop.last %}, {% endif %}{% endfor %} (for their issues, and for the repositories under them that do not choose another).</p>
+  {% endif %}
+  <p class="muted small">Choose the worker of a repository or a group in its settings.</p>
+</section>
+
+<section>
+  <h2>Models</h2>
+  <p class="muted">The model each agent uses on this worker, for questions in threads and proposals of setup scripts. Each name stands for the newest model of its family.</p>
+  <form method="post" action="/-/settings/workers/{{ view.worker.id }}/models" class="form">
+    {% for model in models %}
+    <label>{{ model.title }}
+      <select name="{{ model.agent }}">
+        <option value=""{% if model.chosen.is_empty() %} selected{% endif %}>Default ({{ model.builtin }})</option>
+        {% for family in model.families %}<option value="{{ family }}"{% if model.chosen.as_str() == *family %} selected{% endif %}>{{ family }}</option>{% endfor %}
+      </select>
+    </label>
+    {% endfor %}
+    <div class="actions"><button class="button primary" type="submit">Save models</button></div>
+  </form>
+</section>
+
+<section>
+  <h2>Manage</h2>
+  <ul class="list">
+    {% if !view.worker.is_default %}
+    <li class="commit-row">
+      <div><strong>Default worker</strong><p>Make this the worker of every repository that does not choose another one.</p></div>
+      <form method="post" action="/-/settings/workers/{{ view.worker.id }}/default"><button class="button" type="submit">Make default</button></form>
+    </li>
+    {% endif %}
+    <li class="commit-row">
+      <div><strong>New token</strong><p>The token in use stops working at once, and the worker has to be started again with the new one.</p></div>
+      <form method="post" action="/-/settings/workers/{{ view.worker.id }}/token"><button class="button" type="submit">Make a new token</button></form>
+    </li>
+    <li class="commit-row">
+      <div>
+        <strong>Remove</strong>
+        <p>{% if needs_replacement %}Another worker has to take its place{% if view.worker.is_default %} as the default{% endif %}{% if !chosen_repos.is_empty() || !chosen_groups.is_empty() %}, and in the groups and repositories that chose it{% endif %}.{% else %}The worker can no longer connect. Jobs it is running end in error.{% endif %}</p>
+      </div>
+      <form method="post" action="/-/settings/workers/{{ view.worker.id }}/remove" class="inline-form">
+        {% if needs_replacement %}
+        <select name="replacement" aria-label="Worker that takes its place" required>
+          <option value="">Replace with…</option>
+          {% for other in others %}<option value="{{ other.id }}">{{ other.name }}</option>{% endfor %}
+        </select>
+        {% endif %}
+        <button class="button destructive" type="submit"{% if needs_replacement && others.is_empty() %} disabled{% endif %}>Remove</button>
+      </form>
+    </li>
+  </ul>
+</section>
+</div>
+{% endblock %}

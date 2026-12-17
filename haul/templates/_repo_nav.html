@@ -1,0 +1,16 @@
+<a class="place" href="/{{ repo.full_path }}">
+  <span class="avatar hue{{ repo.hue() }}" aria-hidden="true">{{ repo.initial() }}</span>
+  <span class="place-name">{{ repo.slug }}</span>
+</a>
+<nav class="sidenav" aria-label="Repository">
+  <a href="/{{ repo.full_path }}"{% if tab == "code" %} class="active"{% endif %}><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#code"/></svg>Code</a>
+  {% if !rev_href.is_empty() %}
+  <a href="/{{ repo.full_path }}/-/commits/{{ rev_href }}"{% if tab == "commits" %} class="active"{% endif %}><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#commit"/></svg>Commits</a>
+  {% endif %}
+  <a href="/{{ repo.full_path }}/-/branches"{% if tab == "branches" %} class="active"{% endif %}><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#branch"/></svg>Branches</a>
+  <hr>
+  <a href="/{{ repo.full_path }}/-/issues"{% if tab == "issues" %} class="active"{% endif %}><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#issue"/></svg>Issues<span class="count">{{ repo.open_issues }}</span></a>
+  <a href="/{{ repo.full_path }}/-/reviews"{% if tab == "pulls" %} class="active"{% endif %}><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#pull"/></svg>Reviews<span class="count">{{ repo.open_pulls }}</span></a>
+  <hr>
+  <a href="/{{ repo.full_path }}/-/edit"{% if tab == "settings" %} class="active"{% endif %}><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#settings"/></svg>Settings</a>
+</nav>

@@ -1,0 +1,41 @@
+<h2 class="section">Activity</h2>
+<div class="timeline">
+{% for item in items %}
+  {% if let Some(event) = item.event %}
+  <div class="timeline-item event" id="note-{{ event.id }}">
+    <span class="bubble {{ event.kind }}"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#{{ event.kind }}"/></svg></span>
+    <p><strong>{{ event.author }}</strong> {{ event.text }} <span class="muted">· {{ event.when }}</span></p>
+  </div>
+  {% endif %}
+  {% if let Some(thread) = item.thread %}
+  <div class="timeline-item">
+    <span class="bubble"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#comment"/></svg></span>
+    {% include "_thread.html" %}
+  </div>
+  {% endif %}
+{% endfor %}
+  {% if !lock_notice.is_empty() %}
+  <div class="timeline-item event">
+    <span class="bubble"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#closed"/></svg></span>
+    <p class="muted">{{ lock_notice }}</p>
+  </div>
+  {% else %}
+  <div class="timeline-item">
+    <span class="bubble"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#comment"/></svg></span>
+    <form method="post" action="{{ base }}/threads" class="form new-thread">
+      <label>Start a new thread
+        <textarea name="body" rows="4" required placeholder="Markdown is supported. ⌘/Ctrl + Enter to send." data-markdown></textarea>
+      </label>
+      {% if base.contains("/-/issues/") %}
+      <div class="ask-options">
+        <label class="ask-all" title="An agent mentioned in this comment is given every other thread of this issue too, not only this one."><input type="checkbox" name="all_threads" value="1"> Give the agent all threads of this issue</label>
+        <label class="ask-all" title="An agent mentioned in this comment may read the other branches of the repository too, not only the branch of this issue."><input type="checkbox" name="all_branches" value="1"> Let the agent read all branches</label>
+      </div>
+      {% endif %}
+      <div class="actions">
+        <button class="button primary" type="submit">Start thread</button>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+</div>

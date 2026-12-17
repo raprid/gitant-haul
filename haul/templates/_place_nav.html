@@ -1,0 +1,3 @@
+{# issue の画面のサイドバー。リポジトリの issue ならリポジトリの、グループの issue ならグループのメニュー。 #}
+{% if let Some(repo) = repo %}{% include "_repo_nav.html" %}{% endif %}
+{% if let Some(group) = group %}{% let nav = "issues" %}{% include "_group_nav.html" %}{% endif %}

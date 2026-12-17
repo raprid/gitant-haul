@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}Show the Changes tab · Settings · gitant{% endblock %}
+
+{% block sidebar %}{% let nav = "settings" %}{% include "_global_nav.html" %}{% endblock %}
+{% block crumbs %}<nav class="crumbs"><a href="/-/settings">Settings</a></nav>{% endblock %}
+
+{% block content %}
+<div class="settings-page">
+<h1>Show the Changes tab?</h1>
+<section class="panel pad settings danger">
+  <h2 class="first">This makes gitant use more memory</h2>
+  <p>The Changes tab builds the whole diff of a review as one page, in memory. For a large review that is a lot:
+  with a review whose page came to 11.6&nbsp;MB, the server (about 5&nbsp;MB when idle with small repositories) used
+  about 80&nbsp;MB after a few views and about 170&nbsp;MB when many were requested at once, and it did not give the
+  memory back right away.</p>
+  <p>Small reviews are not affected. You can hide the tab again at any time.</p>
+  <form method="post" action="/-/settings/display/changes" class="form">
+    <input type="hidden" name="show" value="1">
+    <input type="hidden" name="step" value="2">
+    <div class="actions">
+      <button class="button primary" type="submit">Show the Changes tab</button>
+      <a class="button" href="/-/settings?tab=display">Cancel</a>
+    </div>
+  </form>
+</section>
+</div>
+{% endblock %}

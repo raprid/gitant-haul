@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Workers · Settings · gitant{% endblock %}
+
+{% block sidebar %}{% let nav = "settings-workers" %}{% include "_global_nav.html" %}{% endblock %}
+{% block crumbs %}<nav class="crumbs"><a href="/-/settings">Settings</a><span class="sep">/</span><a href="/-/settings/workers">Workers</a></nav>{% endblock %}
+
+{% block content %}
+<div class="settings-page">
+<h1>Workers</h1>
+<p class="lead">The workers that run the agents of this gitant.</p>
+
+{% include "_flash.html" %}
+
+<section>
+  <p class="muted">A worker (<code>gitant-worker</code>) runs the agents for the <code>@mentions</code> written here. It connects to this server with its token, usually from a Docker container, and never the other way round.</p>
+  {% if workers.is_empty() %}
+  <p class="muted">No worker is registered yet, so requests to agents stay queued. Add one below.</p>
+  {% else %}
+  <ul class="list">
+    {% for view in workers %}
+    <li class="commit-row">
+      <div class="agent-line">
+        <span class="dot{% if view.online %} is-logged_in{% else %} is-logged_out{% endif %}" aria-hidden="true"></span>
+        <div>
+          <a href="/-/settings/workers/{{ view.worker.id }}"><strong>{{ view.worker.name }}</strong></a>{% if view.worker.is_default %} <span class="tag">default</span>{% endif %}
+          <p>{{ view.seen }}{% if let Some(hostname) = view.worker.hostname %} · {{ hostname }}{% endif %}{% if let Some(version) = view.worker.version %} · {{ version }}{% endif %} · {{ view.running }} of {{ view.worker.jobs_limit }} job(s) running</p>
+          <p class="worker-clis">{% for cli in view.clis %}<span><span class="dot is-{{ cli.status.state }}" aria-hidden="true"></span>{{ cli.status.title }}</span>{% endfor %}</p>
+        </div>
+      </div>
+      <a class="button" href="/-/settings/workers/{{ view.worker.id }}">Details</a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+
+<section>
+  <h2>New worker</h2>
+  <form method="post" action="/-/settings/workers" class="inline-form">
+    <label for="worker-name">Name</label>
+    <input id="worker-name" name="name" required maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9._\-]*" placeholder="docker-1" autocomplete="off">
+    <button class="button primary" type="submit">Add</button>
+  </form>
+  <p class="muted small">Adding a worker shows its token once. Start <code>gitant-worker</code> with that token. The first worker becomes the default: it handles every repository that does not choose another one.</p>
+</section>
+</div>
+{% endblock %}

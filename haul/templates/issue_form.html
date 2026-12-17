@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}{{ heading }} · {{ place_path }} · gitant{% endblock %}
+
+{% block sidebar %}{% include "_place_nav.html" %}{% endblock %}
+{% block crumbs %}{% include "_crumbs.html" %}{% endblock %}
+
+{% block content %}
+<h1>{{ heading }}</h1>
+{% if let Some(error) = error %}<p class="error">{{ error }}</p>{% endif %}
+<form method="post" action="{{ action }}" class="form wide">
+  <label>Title
+    <input name="title" value="{{ title }}" required autofocus maxlength="255" autocomplete="off">
+  </label>
+  {% if let Some(field) = purpose %}
+  <label>Purpose
+    <select name="purpose"{% if !field.optional %} required{% endif %}>
+      {% if field.optional %}<option value=""{% if field.unset %} selected{% endif %}>None</option>
+      {% else %}{% if field.unset %}<option value="" selected disabled>Choose a purpose…</option>{% endif %}{% endif %}
+      {% for option in field.options %}<option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.label }}</option>{% endfor %}
+    </select>
+    <small>What this issue is for. Investigation: working out from the code how things work and how a change could be implemented. Requirements: working out what should be built. Agents are told the purpose when they are asked on this issue.</small>
+  </label>
+  {% endif %}
+  {% if let Some(repo) = repo %}{% if let Some(branches) = branches %}
+  <label>Branch
+    <select name="branch">
+      <option value="">Default branch ({{ repo.default_branch }})</option>
+      <optgroup label="Local">
+        {% for name in branches %}{% if !name.starts_with("origin/") %}<option{% if name.as_str() == branch %} selected{% endif %}>{{ name }}</option>{% endif %}{% endfor %}
+      </optgroup>
+      {% if has_origin %}
+      <optgroup label="origin (upstream)">
+        {% for name in branches %}{% if name.starts_with("origin/") %}<option{% if name.as_str() == branch %} selected{% endif %}>{{ name }}</option>{% endif %}{% endfor %}
+      </optgroup>
+      {% endif %}
+    </select>
+    <small>Agents answer questions on this issue from this branch.{% if has_origin %} Choosing a branch of the upstream sets the issue to the local branch of the same name, creating it from the upstream branch if it does not exist yet.{% endif %}</small>
+    {% include "_fetch_hint.html" %}
+  </label>
+  {% endif %}{% endif %}
+  {% if group.is_some() %}
+  <fieldset class="targets">
+    <legend>Repositories</legend>
+    {% if targets.is_empty() %}
+    <p class="muted">This group has no repositories yet, so the issue is about none. You can choose them later, by editing the issue.</p>
+    {% else %}
+    <small>For each repository, choose the branch this issue is about, or leave it out. Agents read the chosen branches when they answer on this issue. Choosing a branch of the upstream sets the local branch of the same name, creating it if it does not exist yet.</small>
+    {% for target in targets %}
+    <label class="target-row">
+      <span class="mono">{{ target.path }}</span>
+      <select name="target-{{ target.repo_id }}">
+        <option value="-"{% if target.value == "-" %} selected{% endif %}>Not included</option>
+        <option value=""{% if target.value.is_empty() %} selected{% endif %}>Default branch ({{ target.default_branch }})</option>
+        <optgroup label="Local">
+          {% for name in target.branches %}{% if !name.starts_with("origin/") %}<option{% if name.as_str() == target.value %} selected{% endif %}>{{ name }}</option>{% endif %}{% endfor %}
+        </optgroup>
+        {% if target.has_origin %}
+        <optgroup label="origin (upstream)">
+          {% for name in target.branches %}{% if name.starts_with("origin/") %}<option{% if name.as_str() == target.value %} selected{% endif %}>{{ name }}</option>{% endif %}{% endfor %}
+        </optgroup>
+        {% endif %}
+      </select>
+    </label>
+    {% endfor %}
+    {% endif %}
+  </fieldset>
+  {% endif %}
+  <label>Description
+    <textarea name="body" rows="12" placeholder="Markdown is supported." data-markdown>{{ body }}</textarea>
+  </label>
+  <div class="actions">
+    <button class="button primary" type="submit">{{ submit }}</button>
+    <a class="button" href="{{ cancel_href }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

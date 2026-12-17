@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+
+{% block title %}Settings · gitant{% endblock %}
+
+{% block sidebar %}{% let nav = "settings" %}{% include "_global_nav.html" %}{% endblock %}
+{% block crumbs %}<nav class="crumbs"><a href="/-/settings">Settings</a></nav>{% endblock %}
+
+{% block content %}
+<div class="settings-page">
+<h1>Settings</h1>
+<p class="lead">This gitant, and the workers that run its agents.</p>
+
+{% include "_flash.html" %}
+
+{% if tab == "general" %}
+<section>
+  <h2>This server</h2>
+  <dl class="rows">
+    <div><dt>Address</dt><dd><a href="{{ settings.url }}">{{ settings.url }}</a></dd></div>
+    <div><dt>Version</dt><dd>{{ settings.version }}</dd></div>
+    <div><dt>Data directory</dt><dd class="mono">{{ settings.data_dir }}</dd></div>
+    <div><dt>Port</dt><dd>{{ settings.port }}</dd></div>
+    <div><dt>Nickname</dt><dd>{{ settings.nickname }}</dd></div>
+    <div><dt>Commit author</dt><dd>{{ settings.user_name }} &lt;{{ settings.user_email }}&gt;</dd></div>
+  </dl>
+  <p class="muted small">These come from <code>{{ settings.config_file }}</code>. Change one with <code>gitant config set &lt;key&gt; &lt;value&gt;</code> and restart the server.</p>
+</section>
+
+<section>
+  <h2>Workers</h2>
+  {% if workers.is_empty() %}
+  <p class="muted">No worker is registered, so requests to agents stay queued. <a href="/-/settings/workers">Add a worker</a>.</p>
+  {% else %}
+  <ul class="list">
+    {% for view in workers %}
+    <li class="commit-row">
+      <div class="agent-line">
+        <span class="dot{% if view.online %} is-logged_in{% else %} is-logged_out{% endif %}" aria-hidden="true"></span>
+        <div>
+          <a href="/-/settings/workers/{{ view.worker.id }}"><strong>{{ view.worker.name }}</strong></a>{% if view.worker.is_default %} <span class="tag">default</span>{% endif %}
+          <p>{{ view.seen }} · {{ view.running }} of {{ view.worker.jobs_limit }} job(s) running</p>
+        </div>
+      </div>
+      <a class="button" href="/-/settings/workers/{{ view.worker.id }}">Details</a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <dl class="rows">
+    <div><dt>Running now</dt><dd>{{ settings.running_jobs }}</dd></div>
+    <div><dt>Waiting</dt><dd>{{ settings.queued_jobs }}</dd></div>
+  </dl>
+</section>
+
+<section>
+  <h2>Reviews</h2>
+  <ul class="list">
+    <li class="commit-row">
+      <div>
+        <strong>Changes tab</strong>
+        <p>{% if show_changes %}Shown.{% else %}Hidden.{% endif %} The Changes tab puts the whole diff of a review on one page. Without it, a review is read commit by commit (the Commits tab).</p>
+      </div>
+      {# スクリプトが無ければ、押すとそのまま送る（表示にするときは、サーバーが確認の画面を挟む）。 #}
+      <form method="post" action="/-/settings/display/changes">
+        <input type="hidden" name="show" value="{% if show_changes %}0{% else %}1{% endif %}">
+        <button class="switch" type="submit" role="switch" aria-checked="{% if show_changes %}true{% else %}false{% endif %}" aria-label="Show the Changes tab on reviews" data-confirm-dialog="changes-tab-dialog"><span class="switch-knob" aria-hidden="true"></span></button>
+      </form>
+    </li>
+  </ul>
+  <dialog id="changes-tab-dialog" class="dialog" aria-labelledby="changes-tab-dialog-title">
+    <form method="post" action="/-/settings/display/changes">
+      <input type="hidden" name="step" value="2">
+      {% if show_changes %}
+      <input type="hidden" name="show" value="0">
+      <h2 id="changes-tab-dialog-title">Hide the Changes tab?</h2>
+      <p>Reviews will be read commit by commit. You can show the tab again at any time.</p>
+      {% else %}
+      <input type="hidden" name="show" value="1">
+      <h2 id="changes-tab-dialog-title">Show the Changes tab?</h2>
+      <p><strong>This makes gitant use more memory.</strong> The Changes tab builds the whole diff of a review as one page, in memory.</p>
+      <p>With a review whose page came to 11.6&nbsp;MB, the server used about 80&nbsp;MB after a few views and about 170&nbsp;MB when many were requested at once, and it did not give the memory back right away. Small reviews are not affected.</p>
+      {% endif %}
+      <div class="actions">
+        <button class="button" type="button" data-dialog-close>Cancel</button>
+        <button class="button primary" type="submit">Apply</button>
+      </div>
+    </form>
+  </dialog>
+  <p class="muted small">Saved as <code>show_changes_tab</code> in <code>{{ settings.config_file }}</code>. It takes effect at once.</p>
+</section>
+
+<section>
+  <h2>GitHub (this server)</h2>
+  <p class="muted small">The server itself uses <code>gh</code> to read pull requests when a review is created from one. The agents use the login of their worker.</p>
+  <ul class="list">
+    <li class="commit-row">
+      <div class="agent-line">
+        <span class="dot is-{{ settings.github.cli.state }}" aria-hidden="true"></span>
+        <div>
+          <a href="/-/settings?tab=github"><strong>GitHub CLI</strong></a> <span class="muted">on this computer</span>
+          <p>{{ github_title }}{% if let Some(account) = settings.github.cli.account %} · {{ account }}{% endif %}{% if let Some(version) = settings.github.cli.version %} · {{ version }}{% endif %}</p>
+        </div>
+      </div>
+      <a class="button" href="/-/settings?tab=github">Details</a>
+    </li>
+  </ul>
+</section>
+{% endif %}
+
+{% if tab == "github" %}
+<section>
+  <div class="section-head">
+    <h2>GitHub CLI login</h2>
+    <a href="/-/settings?tab=github&amp;fresh=1" title="Look for the command again, ask it for its status, and look for a newer version">Check again</a>
+  </div>
+
+  <div class="status-card">
+    <span class="dot is-{{ settings.github.cli.state }}" aria-hidden="true"></span>
+    <div>
+      <strong>{{ github_title }}</strong>
+      <p class="muted">{{ github_detail }}</p>
+    </div>
+    {% if settings.github.cli.state != "not_installed" %}
+    <div class="status-update">
+      {% if settings.github.cli.update_available %}
+      <span class="tag" title="Update it the way you installed it, for example `brew upgrade gh`">{% if let Some(latest) = settings.github.cli.latest_version %}{{ latest }} is available{% endif %}</span>
+      {% else if settings.github.cli.latest_version.is_some() %}
+      <span class="up-to-date" title="No newer version has been published"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#check"/></svg>Up to date</span>
+      {% else %}
+      <span class="muted" title="The latest version could not be looked up">Could not check for updates</span>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  {% if settings.github.cli.state == "not_installed" %}
+  <div class="guide">
+    <strong>Install the GitHub CLI</strong>
+    <ol>
+      <li>Open a terminal and run this.
+        <div class="copy-row">
+          <input id="gh-install-command" class="mono" value="brew install gh" readonly>
+          <button class="button" type="button" data-copy="gh-install-command" title="Copy command" aria-label="Copy command" hidden><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#copy"/></svg></button>
+        </div>
+      </li>
+      <li>Restart gitant from a shell that can find <code>gh</code>, then press <strong>Check again</strong>.</li>
+      <li>Log in with <code>gh auth login</code>.</li>
+    </ol>
+    <p class="muted small">Other ways to install it are on <a href="https://cli.github.com" rel="noreferrer">cli.github.com</a>.</p>
+  </div>
+  {% else if settings.github.cli.state != "logged_in" %}
+  <div class="guide">
+    <strong>Log in</strong>
+    <p>Run this in a terminal and follow what it says, then press <strong>Check again</strong>.</p>
+    <div class="copy-row">
+      <input id="gh-login-command" class="mono" value="gh auth login" readonly>
+      <button class="button" type="button" data-copy="gh-login-command" title="Copy command" aria-label="Copy command" hidden><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#copy"/></svg></button>
+    </div>
+  </div>
+  {% endif %}
+
+  <dl class="rows">
+    <div><dt>Version</dt><dd>{% if let Some(version) = settings.github.cli.version %}{{ version }}{% else %}—{% endif %}</dd></div>
+    <div><dt>Command</dt><dd class="mono">{% if let Some(path) = settings.github.cli.path %}{{ path }}{% else %}{{ settings.github.cli.command }}{% endif %}</dd></div>
+  </dl>
+  {% if let Some(message) = settings.github.cli.message %}<p class="muted small pre">{{ message }}</p>{% endif %}
+  {% if settings.github.cli.update_available %}
+  <p class="muted small">gh has no update command of its own. Update it the way you installed it, for example <code>brew upgrade gh</code>.</p>
+  {% endif %}
+</section>
+
+<section>
+  <h2>Accounts</h2>
+  {% if settings.github.accounts.is_empty() %}
+  <p class="muted">No account is logged in.</p>
+  {% else %}
+  <table class="table">
+    <thead><tr><th>Account</th><th>Host</th><th>Login</th><th>Git over</th><th>Token</th></tr></thead>
+    <tbody>
+    {% for account in settings.github.accounts %}
+    <tr>
+      <td><strong>{{ account.login }}</strong>{% if account.active %} <span class="tag">active</span>{% endif %}</td>
+      <td>{{ account.host }}</td>
+      <td>{% if account.ok %}<span class="up-to-date"><svg class="icon" aria-hidden="true"><use href="/-/assets/icons.svg#check"/></svg>valid</span>{% else %}<span class="tag warn">{% if let Some(error) = account.error %}{{ error }}{% else %}not valid{% endif %}</span>{% endif %}</td>
+      <td>{% if let Some(protocol) = account.git_protocol %}{{ protocol }}{% else %}—{% endif %}</td>
+      <td>{% if let Some(source) = account.token_source %}in {{ source }}{% else %}—{% endif %}{% if let Some(scopes) = account.scopes %}<br><span class="muted small">{{ scopes }}</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted small">gitant uses the <strong>active</strong> account and never switches it. To use another one, run <code>gh auth switch</code> in a terminal. The token stays with gh; gitant does not read or store it.</p>
+  {% endif %}
+</section>
+
+<section>
+  <h2>In gitant</h2>
+  <dl class="rows">
+    <div><dt>Used for</dt><dd>Creating a review from a GitHub pull request (title, description and branches)</dd></div>
+    <div><dt>Written to GitHub</dt><dd>Nothing</dd></div>
+  </dl>
+  <h3>Repositories that follow GitHub</h3>
+  {% if settings.github.repositories.is_empty() %}
+  <p class="muted">None yet. Give a repository a GitHub upstream in its settings, or import one with <code>gitant repo import</code>.</p>
+  {% else %}
+  <dl class="rows">
+    {% for repo in settings.github.repositories %}
+    <div><dt><a href="/{{ repo.path }}">{{ repo.path }}</a></dt><dd class="mono"><a href="https://github.com/{{ repo.upstream }}" rel="noreferrer">{{ repo.upstream }}</a></dd></div>
+    {% endfor %}
+  </dl>
+  <p class="muted small">Fetching from these goes through git with your SSH key or credential helper, not through gh.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+</div>
+{% endblock %}

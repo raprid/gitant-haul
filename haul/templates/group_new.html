@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}New group · gitant{% endblock %}
+
+{% block crumbs %}{% if crumbs.is_empty() %}<nav class="crumbs"><a href="/">Groups</a></nav>{% else %}{% include "_crumbs.html" %}{% endif %}{% endblock %}
+
+{% block content %}
+<h1>{% if parent.is_empty() %}New group{% else %}New subgroup{% endif %}</h1>
+<p class="lead">{% if parent.is_empty() %}Groups hold repositories and other groups.{% else %}A subgroup of <span class="mono">{{ parent }}</span>.{% endif %}</p>
+{% if let Some(error) = error %}<p class="error">{{ error }}</p>{% endif %}
+<form method="post" action="/-/groups/new" class="form wide">
+  <input type="hidden" name="parent" value="{{ parent }}">
+  <label><span>Path</span>
+    <span class="input-group">
+      <span class="prefix mono">{{ url_base }}</span>
+      <input name="slug" value="{{ slug }}" required autofocus maxlength="64" pattern="[a-z0-9][a-z0-9_.\-]*" autocomplete="off">
+    </span>
+    <small>Lowercase letters, digits, '_', '-' and '.'. It is part of the URL and cannot be changed later.</small>
+  </label>
+  <label>Name
+    <input name="name" value="{{ name }}" autocomplete="off">
+    <small>Display name. Defaults to the path.</small>
+  </label>
+  <label>Description
+    <textarea name="description" rows="3">{{ description }}</textarea>
+  </label>
+  <div class="actions">
+    <button class="button primary" type="submit">Create group</button>
+    <a class="button" href="/{{ parent }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

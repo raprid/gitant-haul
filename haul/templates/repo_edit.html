@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}Settings · {{ repo.full_path }} · gitant{% endblock %}
+
+{% block sidebar %}{% include "_repo_nav.html" %}{% endblock %}
+{% block crumbs %}{% include "_crumbs.html" %}{% endblock %}
+
+{% block head %}{% if setup.refresh %}<meta http-equiv="refresh" content="4">{% endif %}{% endblock %}
+
+{% block content %}
+<h1>Settings</h1>
+{% if let Some(error) = error %}<p class="error">{{ error }}</p>{% endif %}
+{% include "_flash.html" %}
+<section class="panel pad settings">
+<h2 class="first">General</h2>
+<form method="post" action="/{{ repo.full_path }}/-/edit" class="form">
+  <label>Description
+    <textarea name="description" rows="3">{{ repo.description }}</textarea>
+  </label>
+  <label>Default branch
+    <input name="default_branch" value="{{ repo.default_branch }}" required autocomplete="off">
+    <small>The branch shown first and the default target of reviews.</small>
+  </label>
+  <label>Upstream URL
+    <input name="upstream_url" class="mono" value="{{ repo.upstream_url }}" autocomplete="off" placeholder="git@github.com:owner/name.git">
+    <small>An ssh or https URL to fetch branches and tags from, with the <strong>Fetch</strong> button on the repository page. Leave empty for none.</small>
+  </label>
+  <div class="actions">
+    <button class="button primary" type="submit">Save</button>
+    <a class="button" href="/{{ repo.full_path }}">Cancel</a>
+  </div>
+</form>
+</section>
+
+<section class="panel pad settings">
+<h2 class="first">Worker</h2>
+<p class="muted small">The worker that runs the agents for this repository. Exactly one worker handles it; if that worker is not connected, the requests wait.</p>
+{% if worker.workers.is_empty() %}
+<p class="muted">No worker is registered yet. <a href="/-/settings/workers">Add one in Settings → Workers</a>.</p>
+{% else %}
+<form method="post" action="/{{ repo.full_path }}/-/worker" class="form">
+  <label>Worker
+    <select name="worker">
+      <option value=""{% if worker.own.is_none() %} selected{% endif %}>{% if let Some((name, source)) = worker.inherited %}{{ name }} ({{ source }}){% else %}Not chosen here{% endif %}</option>
+      {% for candidate in worker.workers %}<option value="{{ candidate.id }}"{% if worker.is_chosen(candidate.id) %} selected{% endif %}>{{ candidate.name }}</option>{% endfor %}
+    </select>
+    <small>The first choice follows the nearest group that chooses a worker, or the default worker.</small>
+  </label>
+  <div class="actions">
+    <button class="button primary" type="submit">Save</button>
+  </div>
+</form>
+{% endif %}
+</section>
+
+<section class="panel pad settings" id="environment">
+<h2 class="first">Environment</h2>
+<p class="muted small">What the agents need to build and test this repository, installed in the container of its worker by a script. An agent can propose the script; it runs only when you approve it here. It runs with <code>bash</code> in a checkout, as a user who may use <code>sudo</code>, with network access. A container that has not run it yet (a new one, after an update) runs it again before its first request for this repository.</p>
+{% if let Some((name, runs)) = setup.worker %}{% if !runs %}
+<p class="notice">The worker of this repository, <strong>{{ name }}</strong>, does not run setup scripts: only a worker in a container does. On a worker that runs on a computer of its own, install what is needed there yourself.</p>
+{% endif %}{% else %}
+<p class="notice">No worker handles this repository yet. <a href="/-/settings/workers">Add one in Settings → Workers</a>.</p>
+{% endif %}
+{% if let Some(job) = setup.job %}
+<div class="status-card">
+  <span class="dot{% if job.state == "done" %} is-logged_in{% else if job.state == "error" %} is-logged_out{% endif %}" aria-hidden="true"></span>
+  <div>
+    <strong>{% if job.kind == "run" %}{% if job.pending %}The script is {% if job.state == "queued" %}waiting to run{% else %}running{% endif %}…{% else if job.state == "done" %}The script ran{% else %}The script failed{% endif %}{% else %}{% if job.pending %}{{ job.agent }} is writing a script…{% else if job.state == "done" %}{{ job.agent }} proposed a script{% else %}{{ job.agent }} could not propose a script{% endif %}{% endif %}</strong>
+    <p class="muted">{% if job.pending %}This page reloads by itself.{% else %}{{ job.when }}{% endif %}{% if !job.error.is_empty() %} · {{ job.error }}{% endif %}</p>
+  </div>
+</div>
+{% if !job.output.is_empty() %}
+<details class="setup-output"{% if job.state == "error" %} open{% endif %}>
+  <summary>Output</summary>
+  <pre class="mono small">{{ job.output }}</pre>
+</details>
+{% endif %}
+{% endif %}
+{% if setup.proposed %}
+<div class="guide">
+  <strong>Proposed{% if !setup.proposed_by.is_empty() %} by @{{ setup.proposed_by }}{% endif %}, not approved yet</strong>
+  <div class="markdown">{{ setup.note_html|safe }}</div>
+</div>
+{% endif %}
+<form method="post" action="/{{ repo.full_path }}/-/setup/run" class="form">
+  <label>{% if setup.proposed %}Proposed script{% else %}Setup script{% endif %}
+    <textarea name="script" rows="14" class="mono" spellcheck="false" placeholder="set -euo pipefail&#10;sudo apt-get update&#10;sudo apt-get install -y --no-install-recommends build-essential">{{ setup.script }}</textarea>
+    <small>Read it before you run it, and change what you do not want. Running it makes it the setup script of this repository.</small>
+  </label>
+  <div class="actions">
+    <button class="button primary" type="submit">{% if setup.proposed %}Approve and run{% else if setup.approved %}Save and run again{% else %}Run on the worker{% endif %}</button>
+    {% if setup.proposed %}<button class="button" type="submit" formaction="/{{ repo.full_path }}/-/setup/discard" formnovalidate>Discard the proposal</button>{% endif %}
+    {% if setup.approved %}<button class="button" type="submit" formaction="/{{ repo.full_path }}/-/setup/remove" formnovalidate>Remove the script</button>{% endif %}
+  </div>
+</form>
+{% if !setup.agents.is_empty() %}
+<form method="post" action="/{{ repo.full_path }}/-/setup/propose" class="inline-form setup-propose">
+  <span class="muted small">Have an agent read the repository and propose {% if setup.approved || setup.proposed %}a new{% else %}the{% endif %} script:</span>
+  {% for (name, display) in setup.agents %}<button class="button" type="submit" name="agent" value="{{ name }}">Ask {{ display }}</button>{% endfor %}
+</form>
+{% endif %}
+</section>
+
+<section class="panel pad settings danger">
+  <h2 class="first">Danger zone</h2>
+  <p><strong>Delete this repository.</strong> This permanently deletes the repository with all of its git data, issues and reviews. It cannot be undone.</p>
+  <form method="post" action="/{{ repo.full_path }}/-/delete" class="form">
+    <label><span>Type <code>{{ repo.full_path }}</code> to confirm</span>
+      <input name="confirm" autocomplete="off" required>
+    </label>
+    <div class="actions">
+      <button class="button destructive" type="submit">Delete repository</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

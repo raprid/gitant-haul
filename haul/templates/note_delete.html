@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Delete comment · {{ place_path }} · gitant{% endblock %}
+
+{% block sidebar %}{% include "_place_nav.html" %}{% endblock %}
+{% block crumbs %}{% include "_crumbs.html" %}{% endblock %}
+
+{% block content %}
+<h1>{% if whole_thread %}Delete thread{% else %}Delete comment{% endif %}</h1>
+<p class="muted">On {{ label }}</p>
+{% if let Some(error) = error %}<p class="error">{{ error }}</p>{% endif %}
+
+<section class="panel pad">
+  <p class="muted"><strong>{{ author }}</strong> wrote:</p>
+  <div class="markdown">{{ html|safe }}</div>
+</section>
+
+<section class="panel pad settings danger">
+{% if last_step %}
+  <h2 class="first">Are you sure?</h2>
+  <p><strong>This cannot be undone.</strong>
+  {% if whole_thread %}The whole thread is deleted{% if replies > 0 %}, with its {{ replies }} repl{% if replies != 1 %}ies{% else %}y{% endif %}{% endif %}.{% else %}The comment is deleted for good.{% endif %}</p>
+  <form method="post" action="{{ action }}" class="form">
+    <input type="hidden" name="step" value="2">
+    <div class="actions">
+      <button class="button destructive" type="submit">Yes, delete permanently</button>
+      <a class="button" href="{{ cancel_href }}">Cancel</a>
+    </div>
+  </form>
+{% else %}
+  <h2 class="first">{% if whole_thread %}Delete this thread?{% else %}Delete this comment?{% endif %}</h2>
+  {% if whole_thread %}
+  <p>This is the first comment of its thread, so deleting it deletes <strong>the whole thread</strong>{% if replies > 0 %}, including {{ replies }} repl{% if replies != 1 %}ies{% else %}y{% endif %}{% endif %}.</p>
+  {% else %}
+  <p>Only this comment is deleted. The rest of the thread stays.</p>
+  {% endif %}
+  <p class="muted">You will be asked once more before anything is deleted.</p>
+  <form method="post" action="{{ action }}" class="form">
+    <input type="hidden" name="step" value="1">
+    <div class="actions">
+      <button class="button destructive" type="submit">Delete…</button>
+      <a class="button" href="{{ cancel_href }}">Cancel</a>
+    </div>
+  </form>
+{% endif %}
+</section>
+{% endblock %}
